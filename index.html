@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#000000" />
   <title>RODGE 100: Plot-and-Bash Herringbone &amp; Scatter Mapper</title>
   <style>
@@ -531,13 +531,43 @@
       color: var(--yellow);
       border-color: var(--yellow);
     }
+
+    #printArea{display:none}
+    @media print{
+      @page{size:A4;margin:12mm}
+      html,body,body.night-red{background:#fff!important;color:#000!important;height:auto;min-height:0;display:block;overflow:visible}
+      body>*:not(#printArea){display:none!important}
+      #printArea{display:block}
+      .print-page{break-after:page}
+      .print-page:last-child{break-after:auto}
+      .print-page h1{font-size:18pt;margin:0 0 4px}
+      .print-page p{font-size:9pt;margin:0 0 6px}
+      .print-page svg{display:block;width:100%;max-height:245mm}
+    }
+    .nav-btn{white-space:nowrap;min-width:0;font-size:.64rem}
+    .bottom-nav,body.night-red .bottom-nav{background:var(--bg)}
+    .bottom-nav{grid-template-columns:repeat(5,1fr)}
+    /* v2 additions */
+    .canvas-wrap{height:420px;overflow:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .canvas-wrap canvas{display:block}
+    .brand-title{font-size:.85rem}
+    @media (max-width:420px){.badge-100{display:none}}
+    #toast{display:flex;gap:10px;align-items:center;width:max-content;bottom:84px}
+    #toast.show.has-undo{pointer-events:auto}
+    #toast button{min-height:40px;padding:4px 14px;border-radius:999px;border:0;background:var(--yellow);color:#000;font-weight:900}
+    .steps{display:flex;align-items:center;gap:6px}
+    .steps .btn{width:var(--tap);padding:0;font-size:1.2rem}
+    .steps output{flex:1;text-align:center;font:900 1.3rem var(--mono);color:var(--text)}
+    .hint{font-size:.76rem;color:var(--muted);margin:8px 0 0}
+    body.night-red .status-chip.collected{background:var(--red);color:#000;border:2px solid var(--red)}
+    body.night-red .status-chip.missed{background:transparent;color:var(--text);border:2px dashed var(--red)}
+    #scatterMap{display:block;width:100%;height:320px;border:1px solid var(--border);border-radius:12px}
   </style>
 </head>
 <body>
   <!-- TOP HEADER -->
   <header class="topbar">
     <div class="brand">
-      <span class="badge-100">RODGE 100</span>
       <div>
         <div class="brand-title">Plot-and-Bash Mapper</div>
         <div class="brand-sub" id="activeRouteLabel">Tregaron–Abergwesyn Demo</div>
@@ -558,8 +588,9 @@
         <div class="card-header">
           <h2 class="card-title">Herringbone Diagram</h2>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm btn-active" id="viewCircularBtn">Circular</button>
-            <button type="button" class="btn btn-sm" id="viewLinearBtn">Linear Strip</button>
+            <button type="button" class="btn btn-sm" data-view="up">Up ↑</button>
+            <button type="button" class="btn btn-sm" data-view="across">Across →</button>
+            <button type="button" class="btn btn-sm" data-view="loop">Overview</button>
           </div>
         </div>
 
@@ -568,11 +599,12 @@
         </div>
 
         <div class="canvas-hud">
-          <button type="button" class="btn btn-sm" id="rotateBtn">⟳ Rot: <span id="rotVal">0°</span></button>
-          <button type="button" class="btn btn-sm" id="flipBtn">⇅ Flip</button>
           <button type="button" class="btn btn-sm" id="undoLegBtn">↩ Undo</button>
-          <button type="button" class="btn btn-sm btn-red" id="clearLegsBtn">✕ Clear</button>
+          <button type="button" class="btn btn-sm btn-red" id="clearLegsBtn">✕ Clear legs</button>
+          <button type="button" class="btn btn-sm btn-yellow" id="printBtn">⎙ Print / PDF</button>
         </div>
+        <label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:.8rem"><input type="checkbox" id="printNotes" checked style="width:20px;height:20px"> Include notes on the printout</label>
+        <p class="hint">The thick line is your route. Ticks are roads you <b>pass</b>, on your left or right as you travel.</p>
       </div>
 
       <!-- Add Leg Form -->
@@ -585,7 +617,7 @@
         <form id="legForm" style="display:flex; flex-direction:column; gap:10px;">
           <div class="grid-3">
             <label class="field">
-              Distance
+              Distance from previous
               <input type="number" id="legDist" step="0.01" min="0" value="0.50" required />
             </label>
             <label class="field">
@@ -606,26 +638,22 @@
             </label>
           </div>
 
+          <label class="field">
+            What happens at the junction
+            <select id="legPreset"></select>
+          </label>
           <div class="grid-2">
-            <label class="field">
-              Turn / Junction
-              <select id="legTurn">
-                <option value="Straight">Straight</option>
-                <option value="Left">Left</option>
-                <option value="Right">Right</option>
-                <option value="T-Left">T-Junction Left</option>
-                <option value="T-Right">T-Junction Right</option>
-                <option value="Hairpin Left">Hairpin Left</option>
-                <option value="Hairpin Right">Hairpin Right</option>
-                <option value="Slot Left">Slot / Side Road Left</option>
-                <option value="Slot Right">Slot / Side Road Right</option>
-              </select>
-            </label>
-            <label class="field">
-              Short Note
-              <input type="text" id="legNote" placeholder="e.g. Cattle grid, TC1" maxlength="32" />
-            </label>
+            <div class="field" style="font-size:.72rem;font-weight:700;color:var(--muted)">ROADS PASSED ON LEFT
+              <div class="steps"><button type="button" class="btn" data-step="L-1" aria-label="One fewer on left">−</button><output id="passL">0</output><button type="button" class="btn" data-step="L1" aria-label="One more on left">+</button></div>
+            </div>
+            <div class="field" style="font-size:.72rem;font-weight:700;color:var(--muted)">ROADS PASSED ON RIGHT
+              <div class="steps"><button type="button" class="btn" data-step="R-1" aria-label="One fewer on right">−</button><output id="passR">0</output><button type="button" class="btn" data-step="R1" aria-label="One more on right">+</button></div>
+            </div>
           </div>
+          <label class="field">
+            Short Note
+            <input type="text" id="legNote" placeholder="e.g. Cattle grid, TC1" maxlength="32" />
+          </label>
 
           <button type="submit" class="btn btn-yellow">+ Add Leg to Herringbone</button>
         </form>
@@ -657,6 +685,15 @@
           <div class="stat-val" id="scatterFoundCount">0/0</div>
           <div class="stat-lbl">Controls Found</div>
         </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Plot (north up)</h2>
+          <span class="mono" style="font-size:.75rem;color:var(--muted)" id="mapScale"></span>
+        </div>
+        <canvas id="scatterMap"></canvas>
+        <p class="hint">● collected &nbsp; ○ pending &nbsp; ✕ missed. Grid squares are 1 km or more. This is a position plot, with no roads.</p>
       </div>
 
       <div class="card">
@@ -701,7 +738,7 @@
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">WAMC Control Checker</h2>
-          <span class="tag tag-y">2m Early / 1m Late</span>
+          <span class="tag tag-y">2 per min early / 1 late</span>
         </div>
 
         <form id="wamcForm" style="display:flex; flex-direction:column; gap:10px;">
@@ -727,6 +764,8 @@
           </div>
         </form>
 
+        <p class="hint">Times count to the preceding whole minute. Penalty-free lateness is not modelled. Check your event's regulations.</p>
+
         <div class="result-banner status-ontime" id="wamcResult" style="margin-top:12px;">
           <div class="result-status" id="wamcStatus">ON TIME</div>
           <div class="result-penalty" id="wamcPenalty">0 min</div>
@@ -751,11 +790,12 @@
     <section class="tab-panel" id="tab-routes">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">Save / Switch Routes</h2>
+          <h2 class="card-title">Routes</h2>
         </div>
-        <div style="display:flex; gap:8px; margin-bottom:10px;">
-          <input type="text" id="newRouteName" placeholder="New route name (e.g. Epynt Loop)" />
-          <button type="button" class="btn btn-yellow" id="saveRouteBtn" style="flex-shrink:0;">Save</button>
+        <input type="text" id="newRouteName" placeholder="Route name (e.g. Epynt Loop)" maxlength="40" />
+        <div class="grid-2" style="margin:8px 0 10px">
+          <button type="button" class="btn btn-yellow" id="newRouteBtn">+ New blank</button>
+          <button type="button" class="btn" id="copyRouteBtn">Copy current</button>
         </div>
         <div class="list" id="savedRoutesList"></div>
       </div>
@@ -772,8 +812,25 @@
           </label>
         </div>
         <p style="font-size:0.76rem; color:var(--muted); margin:10px 0 0;">
-          All herringbone legs, scatter controls, and time card logs auto-save locally to this device for offline use on mid-Wales lanes.
+          Everything auto-saves on this device. Export a backup before clearing browser data.<br><br><b>Before an event:</b> read the regulations. Many ban phones or electronic navigation in the car.
         </p>
+      </div>
+    </section>
+    <section class="tab-panel" id="tab-practise">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Practise</h2><span class="mono" id="pScore" style="font-size:.8rem">0 / 0</span></div>
+        <div class="grid-3" style="grid-template-columns:repeat(3,1fr)">
+          <button type="button" class="btn btn-sm" data-drill="junction">Junctions</button>
+          <button type="button" class="btn btn-sm" data-drill="grid">Grid refs</button>
+          <button type="button" class="btn btn-sm" data-drill="time">Timing</button>
+        </div>
+      </div>
+      <div class="card">
+        <p id="pQuestion" style="margin:0 0 10px;font-weight:800;line-height:1.4"></p>
+        <canvas id="pCanvas" style="display:block;margin:0 auto 10px;touch-action:manipulation"></canvas>
+        <div id="pAnswers" style="display:flex;flex-direction:column;gap:8px"></div>
+        <p id="pFeedback" role="status" aria-live="polite" style="min-height:1.4em;margin:10px 0;line-height:1.4"></p>
+        <button type="button" class="btn btn-yellow" id="pNext" style="width:100%">Next question</button>
       </div>
     </section>
   </main>
@@ -790,869 +847,692 @@
     </button>
     <button type="button" class="nav-btn" data-tab="tab-wamc">
       <span class="ico">⏱</span>
-      <span>WAMC Time</span>
+      <span>Timing</span>
     </button>
     <button type="button" class="nav-btn" data-tab="tab-routes">
       <span class="ico">▤</span>
       <span>Routes</span>
     </button>
+    <button type="button" class="nav-btn" data-tab="tab-practise">
+      <span class="ico">✎</span>
+      <span>Practise</span>
+    </button>
   </nav>
 
+  <div id="printArea"></div>
   <div id="toast" role="status" aria-live="polite"></div>
 
   <script>
-    (function () {
-      "use strict";
+(function () {
+"use strict";
+const KEY = "rodge100_plot_bash_v1";
+const $ = id => document.getElementById(id);
+const PRESETS = [
+  ["T-junction: turn left", 0, 1], ["T-junction: turn right", 1, 0],
+  ["Pass a side road on left", 1, 0], ["Pass a side road on right", 0, 1],
+  ["Crossroads: turn left", 0, 2], ["Crossroads: straight on", 1, 1], ["Crossroads: turn right", 2, 0],
+  ["Note only (no junction)", 0, 0]
+];
+const ROADS = ["Yellow", "White", "B-Road", "A-Road"];
+const ROAD_KEY = { "Yellow": "Y", "White": "W", "B-Road": "B", "A-Road": "A" };
 
-      const STORAGE_KEY = "rodge100_plot_bash_v1";
+/* ---------- validation: nothing enters state without passing through here ---------- */
+const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
+const arr = v => Array.isArray(v) ? v.filter(isObj) : [];
+const str = (v, max, d = "") => (typeof v === "string" || typeof v === "number") ? String(v).slice(0, max) : d;
+const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+const uid = p => p + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const safeId = (v, p) => typeof v === "string" && /^[\w-]{1,40}$/.test(v) ? v : uid(p);
+const validTime = v => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(v);
 
-      /* ---------------------------------------------------------
-         PRE-SEEDED DEMO ROUTE (Tregaron–Abergwesyn Demo)
-      --------------------------------------------------------- */
-      function createDemoRoute() {
-        return {
-          name: "Tregaron–Abergwesyn Demo",
-          legs: [
-            { id: "l1", dist: 0.45, unit: "mi", turn: "Straight", road: "B-Road", note: "TC1 Out Tregaron" },
-            { id: "l2", dist: 320, unit: "yd", turn: "Right", road: "Yellow", note: "Bridge" },
-            { id: "l3", dist: 1.15, unit: "mi", turn: "Slot Left", road: "White", note: "Cattle grid" },
-            { id: "l4", dist: 0.80, unit: "mi", turn: "Hairpin Left", road: "Yellow", note: "Devil's Staircase" },
-            { id: "l5", dist: 0.65, unit: "mi", turn: "T-Right", road: "Yellow", note: "Give way" },
-            { id: "l6", dist: 1.40, unit: "mi", turn: "Left", road: "White", note: "Ford caution" },
-            { id: "l7", dist: 0.90, unit: "mi", turn: "Right", road: "B-Road", note: "TC2 Abergwesyn" }
-          ],
-          scatter: [
-            { id: "s1", code: "SC1", grid: "SN 681 594", pts: 10, status: "Collected", note: "Noticeboard", gps: null },
-            { id: "s2", code: "SC2", grid: "SN 725 568", pts: 15, status: "Pending", note: "Cattle grid post", gps: null },
-            { id: "s3", code: "SC3", grid: "SN 789 523", pts: 20, status: "Missed", note: "White gate stub", gps: null }
-          ],
-          timeCards: [
-            { id: "t1", control: "TC1 Out", due: "20:00:00", actual: "20:00:00", status: "ON TIME", penalty: 0, diffSec: 0 },
-            { id: "t2", control: "TC2 Abergwesyn", due: "20:18:00", actual: "20:19:15", status: "LATE", penalty: 2, diffSec: 75 }
-          ]
-        };
+function cleanLeg(l) {
+  const out = {
+    id: safeId(l.id, "l"), dist: num(l.dist, 0, 100000), unit: l.unit === "yd" ? "yd" : "mi",
+    road: ROADS.includes(l.road) ? l.road : "Yellow", note: str(l.note, 32),
+    label: str(l.label, 48), check: !!l.check
+  };
+  if (l.passL === undefined && l.passR === undefined) {
+    // Old format stored only the turn. Infer the passed road and ask the user to check it.
+    const t = str(l.turn, 32, "Straight");
+    out.passL = t.includes("Right") ? 1 : 0;
+    out.passR = t.includes("Left") ? 1 : 0;
+    out.label = t; out.check = true;
+  } else {
+    out.passL = Math.round(num(l.passL, 0, 4));
+    out.passR = Math.round(num(l.passR, 0, 4));
+  }
+  return out;
+}
+function cleanScatter(s) {
+  const g = isObj(s.gps) && Number.isFinite(s.gps.lat) && Number.isFinite(s.gps.lon)
+    ? { lat: num(s.gps.lat, -90, 90), lon: num(s.gps.lon, -180, 180), accYd: Math.round(num(s.gps.accYd, 0, 1e7)) } : null;
+  return { id: safeId(s.id, "s"), code: str(s.code, 16, "?"), grid: str(s.grid, 16), pts: Math.round(num(s.pts, 0, 500)),
+    status: ["Collected", "Missed"].includes(s.status) ? s.status : "Pending", note: str(s.note, 48), gps: g };
+}
+/* Scheduled timing: both times drop to the whole minute; differences wrap at midnight. */
+function score(due, actual) {
+  const mins = t => { const p = t.split(":").map(Number); return p[0] * 60 + p[1]; };
+  let d = mins(actual) - mins(due);
+  if (d > 720) d -= 1440;
+  if (d <= -720) d += 1440;
+  return { diff: d, status: d < 0 ? "EARLY" : d > 0 ? "LATE" : "ON TIME", penalty: d < 0 ? -d * 2 : d };
+}
+function cleanCard(c) {
+  if (!validTime(c.due) || !validTime(c.actual)) return null;
+  const r = score(c.due, c.actual);
+  return { id: safeId(c.id, "t"), control: str(c.control, 32, "Control"), due: c.due, actual: c.actual, status: r.status, penalty: r.penalty };
+}
+function cleanRoute(r, name) {
+  r = isObj(r) ? r : {};
+  return { name, legs: arr(r.legs).map(cleanLeg), scatter: arr(r.scatter).map(cleanScatter), timeCards: arr(r.timeCards).map(cleanCard).filter(Boolean) };
+}
+const cleanName = v => { const n = str(v, 40).trim(); return ["__proto__", "constructor", "prototype"].includes(n) ? "" : n; };
+
+function demoRoute() {
+  const leg = (dist, unit, passL, passR, road, note, label) => cleanLeg({ dist, unit, passL, passR, road, note, label });
+  return cleanRoute({
+    legs: [
+      leg(0.45, "mi", 0, 0, "B-Road", "TC1 Out", "Note only (no junction)"),
+      leg(320, "yd", 1, 0, "Yellow", "Bridge", "T-junction: turn right"),
+      leg(1.15, "mi", 1, 0, "White", "Cattle grid", "Pass a side road on left"),
+      leg(0.80, "mi", 1, 1, "Yellow", "Crossroads", "Crossroads: straight on"),
+      leg(0.65, "mi", 1, 0, "Yellow", "Give way", "T-junction: turn right"),
+      leg(1.40, "mi", 0, 1, "White", "Ford", "Pass a side road on right"),
+      leg(0.90, "mi", 0, 2, "B-Road", "TC2", "Crossroads: turn left")
+    ],
+    scatter: [
+      { code: "SC1", grid: "SN 681 594", pts: 10, status: "Collected", note: "Noticeboard" },
+      { code: "SC2", grid: "SN 725 568", pts: 15, status: "Pending", note: "Cattle grid post" },
+      { code: "SC3", grid: "SN 789 523", pts: 20, status: "Missed", note: "White gate stub" }
+    ],
+    timeCards: [
+      { control: "TC1 Out", due: "20:00:00", actual: "20:00:00" },
+      { control: "TC2", due: "20:18:00", actual: "20:19:15" }
+    ]
+  }, "Demo route");
+}
+
+/* ---------- state ---------- */
+let loadProblem = "";
+function loadState() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY);
+    if (raw) {
+      const p = JSON.parse(raw), routes = {};
+      Object.keys(p.routes || {}).forEach(k => { const n = cleanName(k); if (n) routes[n] = cleanRoute(p.routes[k], n); });
+      if (Object.keys(routes).length) {
+        // keep a one-off copy of pre-upgrade data
+        if (p.v !== 2) localStorage.setItem(KEY + "_backup", raw);
+        return { v: 2, activeRouteName: str(p.activeRouteName, 40), nightRed: !!p.nightRed, view: ["up", "across", "loop"].includes(p.view) ? p.view : "up", routes };
       }
+    }
+  } catch (e) {
+    loadProblem = "Saved data was unreadable. A copy has been kept.";
+    try { if (raw) localStorage.setItem(KEY + "_backup", raw); } catch (_) {}
+  }
+  const d = demoRoute();
+  return { v: 2, activeRouteName: d.name, nightRed: false, view: "up", routes: { [d.name]: d } };
+}
+let state = loadState();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast("Could not save: storage full or blocked"); } }
+function route() {
+  if (!Object.prototype.hasOwnProperty.call(state.routes, state.activeRouteName)) state.activeRouteName = Object.keys(state.routes)[0];
+  return state.routes[state.activeRouteName];
+}
 
-      /* ---------------------------------------------------------
-         STATE & LOCALSTORAGE PERSISTENCE
-      --------------------------------------------------------- */
-      let state = loadState();
-      let viewMode = "circular"; // "circular" | "linear"
-      let rotationDeg = 0;       // 0, 90, 180, 270
-      let isFlipped = false;
-      let wakeLockSentinel = null;
-      let lastWamcCalc = { control: "TC2", due: "21:30:00", actual: "21:30:00", status: "ON TIME", penalty: 0, diffSec: 0 };
+/* ---------- undo + toast ---------- */
+const history = [];
+function change(msg, fn) {
+  history.push(JSON.stringify([state.activeRouteName, state.routes]));
+  if (history.length > 30) history.shift();
+  fn(); save(); renderAll(); toast(msg, true);
+}
+function undo() {
+  const h = history.pop();
+  if (!h) return toast("Nothing to undo");
+  [state.activeRouteName, state.routes] = JSON.parse(h);
+  save(); renderAll(); toast("Undone");
+}
+function toast(msg, canUndo) {
+  const el = $("toast");
+  el.textContent = msg;
+  if (canUndo) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Undo"; b.onclick = undo; el.appendChild(b); }
+  el.classList.toggle("has-undo", !!canUndo);
+  el.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove("show", "has-undo"), canUndo ? 6000 : 2400);
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const empty = t => `<div class="hint" style="text-align:center;padding:12px">${t}</div>`;
+const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
 
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && parsed.routes && Object.keys(parsed.routes).length > 0) {
-              return parsed;
-            }
-          }
-        } catch (err) {
-          console.warn("LocalStorage load fallback:", err);
-        }
-        const demo = createDemoRoute();
-        return {
-          activeRouteName: demo.name,
-          nightRed: false,
-          routes: {
-            [demo.name]: demo
-          }
-        };
-      }
+/* ---------- canvas helpers ---------- */
+function fit(canvas, w, h) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  canvas.style.width = w + "px"; canvas.style.height = h + "px";
+  const c = canvas.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  return c;
+}
+function line(c, x1, y1, x2, y2, colour, width, dash) {
+  c.beginPath(); c.setLineDash(dash || []); c.moveTo(x1, y1); c.lineTo(x2, y2);
+  c.strokeStyle = colour; c.lineWidth = width; c.stroke(); c.setLineDash([]);
+}
+function text(c, t, x, y, colour, align = "left", size = 12) {
+  c.font = `700 ${size}px ui-monospace, monospace`; c.fillStyle = colour; c.textAlign = align; c.textBaseline = "middle"; c.fillText(t, x, y);
+}
+function roadStyle(road) {
+  if (state.nightRed) return { col: css("--red"), dash: { "White": [3, 3], "B-Road": [9, 4] }[road] || [] };
+  return { col: { "Yellow": "#ffd400", "White": "#e5e7eb", "B-Road": "#f97316", "A-Road": "#00e676" }[road], dash: [] };
+}
+const miles = l => l.unit === "yd" ? l.dist / 1760 : l.dist;
+const total = legs => legs.reduce((a, l) => a + miles(l), 0);
+const distText = l => l.unit === "yd" ? `${l.dist}yd` : `${l.dist.toFixed(2)}mi`;
 
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (err) {
-          toast("Storage full or unavailable");
-        }
-      }
+/* ---------- herringbone ----------
+   "up": travel is up the screen, so driver's left = screen left.
+   "across": travel is left to right, so driver's left = screen top.
+   Neither view mirrors, so ticks always stay on the correct side. */
+function ticks(c, leg, x, y, dir, leftVec, len) {
+  const st = roadStyle(leg.road);
+  [[leg.passL, 1], [leg.passR, -1]].forEach(([n, side]) => {
+    for (let k = 0; k < n; k++) {
+      const off = (k - (n - 1) / 2) * 9;
+      const bx = x + dir[0] * off, by = y + dir[1] * off;
+      line(c, bx, by, bx + leftVec[0] * side * len, by + leftVec[1] * side * len, st.col, 4, st.dash);
+    }
+  });
+  c.beginPath(); c.arc(x, y, 5, 0, 7); c.fillStyle = st.col; c.fill();
+}
+let shown = { key: "", n: 0 };
+function drawHerringbone() {
+  const canvas = $("herringboneCanvas"), wrap = canvas.parentElement;
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  if (!W) return;
+  const legs = route().legs, ink = css("--text"), muted = css("--muted"), spine = css("--yellow");
+  const key = state.activeRouteName + "|" + state.view;
+  const where = key !== shown.key ? "start" : legs.length > shown.n ? "end" : "keep";
+  const keep = [wrap.scrollLeft, wrap.scrollTop];
+  shown = { key, n: legs.length };
+  if (!legs.length) { text(fit(canvas, W, H), "No legs yet. Add one below.", W / 2, H / 2, muted, "center"); return; }
+  // spacing grows with distance, within limits so labels never collide
+  const gaps = legs.map(l => Math.min(150, 62 + miles(l) * 30));
+  const pos = []; gaps.reduce((a, g, i) => (pos[i] = a + g), 0);
+  const end = pos[pos.length - 1];
+  if (state.view === "up") {
+    const h = Math.max(H, end + 60), c = fit(canvas, W, h), x = W / 2, start = h - 24;
+    line(c, x, start, x, start - end - 24, spine, 5);
+    c.beginPath(); c.arc(x, start, 8, 0, 7); c.fillStyle = css("--green"); c.fill();
+    legs.forEach((l, i) => {
+      const y = start - pos[i];
+      ticks(c, l, x, y, [0, -1], [-1, 0], 36);
+      text(c, `#${i + 1}`, 10, y - 8, ink);
+      text(c, distText(l), 10, y + 8, ink);
+      const room = Math.floor((W / 2 - 52) / 7.3);
+      text(c, (l.note || "").slice(0, room), x + 46, y - 8, ink);
+      text(c, ROAD_KEY[l.road] + (l.check ? " CHECK" : ""), x + 46, y + 8, muted);
+    });
+    wrap.scrollTop = where === "start" ? h : where === "end" ? 0 : keep[1];
+  } else if (state.view === "across") {
+    const w = Math.max(W, end * 1.5 + 80), c = fit(canvas, w, H), y = H / 2, sx = 30;
+    line(c, sx, y, sx + end * 1.5 + 30, y, spine, 5);
+    c.beginPath(); c.arc(sx, y, 8, 0, 7); c.fillStyle = css("--green"); c.fill();
+    legs.forEach((l, i) => {
+      const x = sx + pos[i] * 1.5;
+      ticks(c, l, x, y, [1, 0], [0, -1], 36);
+      text(c, `#${i + 1} ${distText(l)}`, x, y + 62, ink, "center");
+      text(c, l.note.slice(0, 12), x, y + 80, ink, "center", 11);
+      text(c, ROAD_KEY[l.road] + (l.check ? " CHECK" : ""), x, y + 96, muted, "center", 11);
+    });
+    wrap.scrollLeft = where === "start" ? 0 : where === "end" ? w : keep[0];
+  } else {
+    // clockwise loop, so driver's left = outwards
+    const c = fit(canvas, W, H), cx = W / 2, cy = H / 2, r = Math.min(W, H) / 2 - 56;
+    c.beginPath(); c.arc(cx, cy, r, 0, 7); c.strokeStyle = spine; c.lineWidth = 4; c.stroke();
+    c.beginPath(); c.arc(cx, cy - r, 8, 0, 7); c.fillStyle = css("--green"); c.fill();
+    const all = total(legs) || 1; let run = 0;
+    legs.forEach((l, i) => {
+      run += miles(l);
+      const a = -Math.PI / 2 + (run / all) * Math.PI * 2 * 0.95;
+      const out = [Math.cos(a), Math.sin(a)], x = cx + out[0] * r, y = cy + out[1] * r;
+      ticks(c, l, x, y, [-out[1], out[0]], out, 18);
+      text(c, i + 1, cx + out[0] * (r + 32), cy + out[1] * (r + 32), ink, "center");
+    });
+    text(c, `${legs.length} LEGS`, cx, cy - 9, spine, "center", 16);
+    text(c, `${total(legs).toFixed(2)} MI`, cx, cy + 11, muted, "center");
+  }
+}
 
-      function activeRoute() {
-        if (!state.routes[state.activeRouteName]) {
-          const first = Object.keys(state.routes)[0];
-          state.activeRouteName = first;
-        }
-        return state.routes[state.activeRouteName];
-      }
+function renderLegs() {
+  const legs = route().legs;
+  $("legCount").textContent = legs.length;
+  $("totalDistLabel").textContent = `Total: ${total(legs).toFixed(2)} mi`;
+  let run = 0;
+  $("legList").innerHTML = legs.length ? legs.map((l, i) => {
+    run += miles(l);
+    return `<div class="list-item"><div class="item-main">
+      <div class="item-title"><span class="mono" style="color:var(--yellow)">#${i + 1}</span><span>${esc(l.label || "Junction")}</span>
+      <span class="tag tag-w">${esc(l.road)}</span>${l.check ? '<span class="tag tag-b">Check ticks</span>' : ""}</div>
+      <div class="item-meta">+${esc(distText(l))} (at ${run.toFixed(2)} mi) • pass L${l.passL} R${l.passR}${l.note ? " • " + esc(l.note) : ""}</div>
+      </div><button type="button" class="btn btn-sm" data-edit-leg="${l.id}" aria-label="Edit leg ${i + 1}">✎ Edit</button><button type="button" class="btn btn-sm btn-red" data-del-leg="${l.id}" aria-label="Delete leg ${i + 1}">✕</button></div>`;
+  }).join("") : empty("No legs added yet.");
+  drawHerringbone();
+}
 
-      function uid(prefix) {
-        return prefix + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      }
+/* ---------- OS grid ---------- */
+function parseGrid(ref) {
+  const m = /^([HNOST])([A-HJ-Z])(\d*)$/.exec(String(ref).toUpperCase().replace(/\s+/g, ""));
+  if (!m || m[3].length % 2 || m[3].length < 4 || m[3].length > 10) return null;
+  const idx = ch => { const n = ch.charCodeAt(0) - 65; return n > 7 ? n - 1 : n; };
+  const a = idx(m[1]), b = idx(m[2]), half = m[3].length / 2, size = Math.pow(10, 5 - half);
+  const e100 = ((a + 3) % 5) * 5 + (b % 5), n100 = 19 - Math.floor(a / 5) * 5 - Math.floor(b / 5);
+  // centre of the referenced square
+  return { e: e100 * 1e5 + Number(m[3].slice(0, half)) * size + size / 2, n: n100 * 1e5 + Number(m[3].slice(half)) * size + size / 2 };
+}
+/* WGS84 (phone GPS) to OSGB36 easting/northing; good to a few metres */
+function toOSGB(lat, lon) {
+  const rad = Math.PI / 180;
+  const cart = (p, l, a, b) => { const e2 = 1 - b * b / (a * a), v = a / Math.sqrt(1 - e2 * Math.sin(p) ** 2);
+    return [v * Math.cos(p) * Math.cos(l), v * Math.cos(p) * Math.sin(l), v * (1 - e2) * Math.sin(p)]; };
+  const [x, y, z] = cart(lat * rad, lon * rad, 6378137, 6356752.314245);
+  const s = 1 + 20.4894e-6, sec = rad / 3600, rx = -0.1502 * sec, ry = -0.2470 * sec, rz = -0.8421 * sec;
+  const X = -446.448 + x * s - y * rz + z * ry, Y = 125.157 + x * rz + y * s - z * rx, Z = -542.060 - x * ry + y * rx + z * s;
+  const a = 6377563.396, b = 6356256.909, e2 = 1 - b * b / (a * a), p = Math.hypot(X, Y);
+  let phi = Math.atan2(Z, p * (1 - e2));
+  for (let i = 0; i < 6; i++) { const v = a / Math.sqrt(1 - e2 * Math.sin(phi) ** 2); phi = Math.atan2(Z + e2 * v * Math.sin(phi), p); }
+  const lam = Math.atan2(Y, X);
+  const F = 0.9996012717, p0 = 49 * rad, l0 = -2 * rad, n = (a - b) / (a + b);
+  const sn = Math.sin(phi), cs = Math.cos(phi), t = Math.tan(phi);
+  const v = a * F / Math.sqrt(1 - e2 * sn * sn), r = a * F * (1 - e2) / Math.pow(1 - e2 * sn * sn, 1.5), eta = v / r - 1;
+  const d = phi - p0, q = phi + p0;
+  const M = b * F * ((1 + n + 1.25 * n * n + 1.25 * n ** 3) * d - (3 * n + 3 * n * n + 2.625 * n ** 3) * Math.sin(d) * Math.cos(q)
+    + (1.875 * n * n + 1.875 * n ** 3) * Math.sin(2 * d) * Math.cos(2 * q) - (35 / 24) * n ** 3 * Math.sin(3 * d) * Math.cos(3 * q));
+  const L = lam - l0;
+  const N = M - 100000 + v / 2 * sn * cs * L ** 2 + v / 24 * sn * cs ** 3 * (5 - t * t + 9 * eta) * L ** 4
+    + v / 720 * sn * cs ** 5 * (61 - 58 * t * t + t ** 4) * L ** 6;
+  const E = 400000 + v * cs * L + v / 6 * cs ** 3 * (v / r - t * t) * L ** 3
+    + v / 120 * cs ** 5 * (5 - 18 * t * t + t ** 4 + 14 * eta - 58 * t * t * eta) * L ** 5;
+  return { e: E, n: N };
+}
 
-      function toast(msg) {
-        const el = document.getElementById("toast");
-        el.textContent = msg;
-        el.classList.add("show");
-        clearTimeout(toast._t);
-        toast._t = setTimeout(() => el.classList.remove("show"), 2200);
-      }
+function drawMap() {
+  const canvas = $("scatterMap"), W = canvas.parentElement.clientWidth - 24, H = 320;
+  if (W <= 0) return;
+  canvas.style.width = "100%";
+  const c = fit(canvas, W, H), ink = css("--text"), muted = css("--muted");
+  const pts = route().scatter.map(s => ({ s, g: parseGrid(s.grid) })).filter(p => p.g);
+  $("mapScale").textContent = "";
+  if (!pts.length) return text(c, "Add a control with a grid ref.", W / 2, H / 2, muted, "center");
+  const es = pts.map(p => p.g.e), ns = pts.map(p => p.g.n);
+  const mid = [(Math.min(...es) + Math.max(...es)) / 2, (Math.min(...ns) + Math.max(...ns)) / 2];
+  const k = Math.min((W - 80) / Math.max(1000, Math.max(...es) - Math.min(...es)), (H - 60) / Math.max(1000, Math.max(...ns) - Math.min(...ns)));
+  const X = e => W / 2 + (e - mid[0]) * k, Y = n => H / 2 - (n - mid[1]) * k;
+  let step = 1000; while (step * k < 30) step *= 2;
+  for (let e = Math.ceil((mid[0] - W / 2 / k) / step) * step; X(e) < W; e += step) line(c, X(e), 0, X(e), H, css("--border"), 1);
+  for (let n = Math.ceil((mid[1] - H / 2 / k) / step) * step; Y(n) > 0; n += step) line(c, 0, Y(n), W, Y(n), css("--border"), 1);
+  pts.forEach(({ s, g }) => {
+    const x = X(g.e), y = Y(g.n), col = state.nightRed ? css("--red") : css({ Collected: "--green", Missed: "--red", Pending: "--yellow" }[s.status]);
+    if (s.status === "Missed") { line(c, x - 6, y - 6, x + 6, y + 6, col, 3); line(c, x - 6, y + 6, x + 6, y - 6, col, 3); }
+    else { c.beginPath(); c.arc(x, y, 7, 0, 7); c.strokeStyle = c.fillStyle = col; c.lineWidth = 3; s.status === "Collected" ? c.fill() : c.stroke(); }
+    text(c, `${s.code} ${s.pts}`, x, y - 17, ink, "center", 11);
+  });
+  $("mapScale").textContent = `grid ${step / 1000} km`;
+}
 
-      /* ---------------------------------------------------------
-         HEADER CONTROLS: NIGHT RED & SCREEN WAKE LOCK
-      --------------------------------------------------------- */
-      const nightRedBtn = document.getElementById("nightRedBtn");
-      function applyNightRed() {
-        document.body.classList.toggle("night-red", !!state.nightRed);
-        nightRedBtn.classList.toggle("active-red", !!state.nightRed);
-        drawHerringbone();
-      }
-      nightRedBtn.addEventListener("click", () => {
-        state.nightRed = !state.nightRed;
-        saveState();
-        applyNightRed();
-        toast(state.nightRed ? "Night Red cockpit mode ON" : "Standard OLED mode ON");
+function renderScatter() {
+  const items = route().scatter, got = items.filter(s => s.status === "Collected");
+  $("scatterCollectedPts").textContent = got.reduce((a, s) => a + s.pts, 0);
+  $("scatterPossiblePts").textContent = items.reduce((a, s) => a + s.pts, 0);
+  $("scatterFoundCount").textContent = `${got.length}/${items.length}`;
+  $("scatterList").innerHTML = items.length ? items.map(s => {
+    const g = parseGrid(s.grid);
+    let gps = "GPS: not stamped";
+    if (s.gps) {
+      gps = `GPS ±${s.gps.accYd} yd`;
+      if (g) { const h = toOSGB(s.gps.lat, s.gps.lon); gps += `, ${Math.round(Math.hypot(h.e - g.e, h.n - g.n) * 1.09361)} yd from grid ref`; }
+    }
+    const mark = { Collected: "✓ ", Missed: "✕ ", Pending: "" }[s.status];
+    return `<div class="list-item"><div class="item-main">
+      <div class="item-title"><span style="color:var(--yellow)">${esc(s.code)}</span><span class="tag tag-w">${esc(s.grid)}</span><span class="tag tag-y">${s.pts} pts</span>${g ? "" : '<span class="tag tag-b">Bad grid ref</span>'}</div>
+      <div class="item-meta">${esc(s.note || "No clue")} • ${gps}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button type="button" class="status-chip ${s.status.toLowerCase()}" data-cycle="${s.id}">${mark}${s.status}</button>
+      <button type="button" class="btn btn-sm" data-gps="${s.id}">GPS</button>
+      <button type="button" class="btn btn-sm btn-red" data-del-sc="${s.id}" aria-label="Delete">✕</button></div></div>`;
+  }).join("") : empty("No scatter controls logged.");
+  drawMap();
+}
+
+function renderTimeCards() {
+  const cards = route().timeCards;
+  const sum = cards.reduce((a, c) => a + c.penalty, 0);
+  $("timeCardList").innerHTML = cards.length ? `<div class="item-meta">Total penalties: ${sum} min</div>` + cards.map(c => {
+    const late = c.status === "LATE" && c.penalty > 30;
+    return `<div class="list-item"><div class="item-main">
+    <div class="item-title"><span>${esc(c.control)}</span><span class="tag ${c.status === "ON TIME" ? "tag-a" : c.status === "EARLY" ? "tag-b" : "tag-y"}">${c.status}</span>
+    <span class="mono" style="color:var(--yellow)">${c.penalty}m pen</span>${late ? '<span class="tag tag-b">Over 30 min: check OTL</span>' : ""}</div>
+    <div class="item-meta">Due ${esc(c.due)} • Act ${esc(c.actual)}</div></div>
+    <button type="button" class="btn btn-sm btn-red" data-del-tc="${c.id}" aria-label="Delete">✕</button></div>`;
+  }).join("") : empty("No time checks logged.");
+}
+
+function renderRoutes() {
+  $("activeRouteLabel").textContent = state.activeRouteName;
+  const names = Object.keys(state.routes);
+  $("savedRoutesList").innerHTML = names.map(n => {
+    const r = state.routes[n], on = n === state.activeRouteName;
+    return `<div class="list-item" style="${on ? "border-color:var(--yellow)" : ""}"><div class="item-main">
+    <div class="item-title"><span>${esc(n)}</span>${on ? '<span class="tag tag-y">ACTIVE</span>' : ""}</div>
+    <div class="item-meta">${r.legs.length} legs • ${r.scatter.length} scatter • ${r.timeCards.length} TC logs</div></div>
+    <div style="display:flex;gap:6px">${on ? "" : `<button type="button" class="btn btn-sm btn-yellow" data-load="${esc(n)}">Load</button>`}
+    ${names.length > 1 ? `<button type="button" class="btn btn-sm btn-red" data-del-route="${esc(n)}" aria-label="Delete">✕</button>` : ""}</div></div>`;
+  }).join("");
+}
+function renderAll() { route(); renderRoutes(); renderLegs(); renderScatter(); renderTimeCards(); }
+
+/* ---------- list buttons (delegated) ---------- */
+document.querySelector("main").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset, r = route();
+  if (d.editLeg) startEdit(d.editLeg);
+  else if (d.delLeg) change("Leg deleted", () => r.legs = r.legs.filter(x => x.id !== d.delLeg));
+  else if (d.delSc) change("Control removed", () => r.scatter = r.scatter.filter(x => x.id !== d.delSc));
+  else if (d.delTc) change("Time check removed", () => r.timeCards = r.timeCards.filter(x => x.id !== d.delTc));
+  else if (d.delRoute) change(`Deleted "${d.delRoute}"`, () => delete state.routes[d.delRoute]);
+  else if (d.load) { state.activeRouteName = d.load; save(); renderAll(); }
+  else if (d.cycle) {
+    const s = r.scatter.find(x => x.id === d.cycle), o = ["Pending", "Collected", "Missed"];
+    s.status = o[(o.indexOf(s.status) + 1) % 3]; save(); renderScatter();
+  } else if (d.gps) {
+    if (!navigator.geolocation) return toast("Geolocation not supported");
+    toast("Acquiring GPS fix…");
+    navigator.geolocation.getCurrentPosition(pos => {
+      const s = r.scatter.find(x => x.id === d.gps); if (!s) return;
+      s.gps = { lat: pos.coords.latitude, lon: pos.coords.longitude, accYd: Math.round(pos.coords.accuracy * 1.09361) };
+      save(); renderScatter(); toast(`GPS stamped (±${s.gps.accYd} yd)`);
+    }, err => toast("GPS error: " + err.message), { enableHighAccuracy: true, timeout: 10000 });
+  }
+});
+
+/* ---------- leg entry ---------- */
+const pass = { L: 0, R: 0 };
+function showPass() { $("passL").textContent = pass.L; $("passR").textContent = pass.R; }
+$("legPreset").innerHTML = PRESETS.map((p, i) => `<option value="${i}">${p[0]}</option>`).join("") + '<option value="custom">Custom</option>';
+function usePreset() { const p = PRESETS[$("legPreset").value]; if (p) { pass.L = p[1]; pass.R = p[2]; showPass(); } }
+$("legPreset").addEventListener("change", usePreset); usePreset();
+document.querySelectorAll("[data-step]").forEach(b => b.addEventListener("click", () => {
+  const side = b.dataset.step[0];
+  pass[side] = Math.min(4, Math.max(0, pass[side] + Number(b.dataset.step.slice(1))));
+  $("legPreset").value = "custom"; showPass();
+}));
+let editing = null;
+const addBtn = $("legForm").querySelector('[type="submit"]');
+function stopEdit() { editing = null; addBtn.textContent = "+ Add Leg to Herringbone"; $("legNote").value = ""; }
+function startEdit(id) {
+  const l = route().legs.find(x => x.id === id); if (!l) return;
+  editing = id;
+  $("legDist").value = l.dist; $("legUnit").value = l.unit; $("legRoad").value = l.road; $("legNote").value = l.note;
+  const i = PRESETS.findIndex(p => p[0] === l.label && p[1] === l.passL && p[2] === l.passR);
+  $("legPreset").value = i < 0 ? "custom" : i;
+  pass.L = l.passL; pass.R = l.passR; showPass();
+  addBtn.textContent = "Save changes to leg";
+  $("legForm").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+$("legForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const dist = parseFloat($("legDist").value);
+  if (!(dist >= 0)) return toast("Enter a distance");
+  const p = PRESETS[$("legPreset").value];
+  const leg = cleanLeg({ dist, unit: $("legUnit").value, road: $("legRoad").value, note: $("legNote").value.trim(), passL: pass.L, passR: pass.R, label: p ? p[0] : "Custom junction" });
+  const at = route().legs.findIndex(x => x.id === editing);
+  if (at >= 0) change("Leg updated", () => route().legs[at] = { ...leg, id: editing });
+  else change("Leg added", () => route().legs.push(leg));
+  stopEdit();
+});
+$("legDist").step = "any";
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => { state.view = b.dataset.view; save(); applyView(); drawHerringbone(); }));
+function applyView() { document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("btn-active", b.dataset.view === state.view)); }
+$("undoLegBtn").addEventListener("click", undo);
+$("clearLegsBtn").addEventListener("click", () => { if (route().legs.length) change("All legs cleared", () => route().legs = []); });
+
+/* ---------- scatter entry ---------- */
+$("scatterForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const code = $("scCode").value.trim().toUpperCase(), grid = $("scGrid").value.trim().toUpperCase();
+  if (!code) return toast("Enter a code");
+  if (!parseGrid(grid)) return toast("Grid ref needs 2 letters and 4, 6, 8 or 10 digits");
+  change("Control added", () => route().scatter.push(cleanScatter({ code, grid, pts: $("scPts").value, note: $("scNote").value.trim() })));
+  $("scCode").value = $("scGrid").value = $("scNote").value = "";
+});
+
+/* ---------- timing ---------- */
+function calc() {
+  const due = $("wamcDue").value, actual = $("wamcActual").value;
+  const banner = $("wamcResult");
+  if (!validTime(due) || !validTime(actual)) {
+    banner.className = "result-banner"; $("wamcStatus").textContent = "ENTER BOTH TIMES"; $("wamcPenalty").textContent = "–"; $("wamcDetail").textContent = "";
+    return null;
+  }
+  const r = score(due, actual), tone = { EARLY: ["early", "--red"], LATE: ["late", "--yellow"], "ON TIME": ["ontime", "--green"] }[r.status];
+  banner.className = "result-banner status-" + tone[0];
+  $("wamcStatus").textContent = r.status; $("wamcStatus").style.color = `var(${tone[1]})`;
+  $("wamcPenalty").textContent = `${r.penalty} min`;
+  $("wamcDetail").textContent = `Counted as ${actual.slice(0, 5)} against ${due.slice(0, 5)}` + (r.diff ? ` • ${Math.abs(r.diff)} min ${r.diff < 0 ? "early × 2" : "late × 1"}` : "");
+  return { control: $("wamcControl").value.trim() || "Control", due, actual };
+}
+$("wamcForm").addEventListener("submit", e => { e.preventDefault(); calc(); });
+["wamcDue", "wamcActual"].forEach(i => $(i).addEventListener("input", calc));
+$("stampNowBtn").addEventListener("click", () => { $("wamcActual").value = new Date().toTimeString().slice(0, 8); calc(); toast("Stamped current time"); });
+$("logTimeCardBtn").addEventListener("click", () => { const c = calc(); if (c) change("Logged to time card", () => route().timeCards.unshift(cleanCard(c))); });
+$("clearTimeCardBtn").addEventListener("click", () => { if (route().timeCards.length) change("Time card cleared", () => route().timeCards = []); });
+
+/* ---------- routes and backup ---------- */
+function freeName(base) { let n = base, i = 2; while (Object.prototype.hasOwnProperty.call(state.routes, n)) n = `${base.slice(0, 35)} (${i++})`; return n; }
+function addRoute(source, msg) {
+  const typed = cleanName($("newRouteName").value);
+  if (!typed) return toast("Enter a route name first");
+  const n = freeName(typed);
+  change(`${msg} "${n}"`, () => { state.routes[n] = cleanRoute(source, n); state.activeRouteName = n; });
+  $("newRouteName").value = "";
+}
+$("newRouteBtn").addEventListener("click", () => addRoute({}, "Started"));
+$("copyRouteBtn").addEventListener("click", () => addRoute(JSON.parse(JSON.stringify(route())), "Copied to"));
+$("exportJsonBtn").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(route(), null, 2)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = `rodge100_${route().name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+});
+$("importJsonInput").addEventListener("change", async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    if (file.size > 1e6) throw new Error("too big");
+    const data = JSON.parse(await file.text());
+    if (!isObj(data) || !["legs", "scatter", "timeCards"].some(k => Array.isArray(data[k]))) throw new Error("not a route");
+    const n = freeName(cleanName(data.name) || cleanName(file.name.replace(/\.json$/i, "")) || "Imported route");
+    const r = cleanRoute(data, n);
+    change(`Imported "${n}"`, () => { state.routes[n] = r; state.activeRouteName = n; });
+  } catch (err) { toast("Not a route backup file. Nothing changed."); }
+  e.target.value = "";
+});
+
+/* ---------- header and navigation ---------- */
+function applyNight() { document.body.classList.toggle("night-red", state.nightRed); $("nightRedBtn").classList.toggle("active-red", state.nightRed); }
+$("nightRedBtn").addEventListener("click", () => { state.nightRed = !state.nightRed; save(); applyNight(); renderAll(); renderPractice(); });
+let lock = null, wantAwake = false;
+function showLock() { $("wakeLockBtn").textContent = lock ? "☀ Awake" : "☀ Wake"; $("wakeLockBtn").classList.toggle("active-green", !!lock); }
+async function getLock() {
+  try { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; showLock(); }); }
+  catch (e) { wantAwake = false; toast("Wake lock unavailable"); }
+  showLock();
+}
+$("wakeLockBtn").addEventListener("click", async () => {
+  if (!("wakeLock" in navigator)) return toast("Wake lock not supported on this browser");
+  if (lock) { wantAwake = false; await lock.release(); } else { wantAwake = true; await getLock(); }
+});
+document.addEventListener("visibilitychange", () => { if (wantAwake && !lock && document.visibilityState === "visible") getLock(); });
+document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".nav-btn").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === b.dataset.tab));
+  drawHerringbone(); drawMap(); renderPractice(); window.scrollTo(0, 0);
+}));
+window.addEventListener("resize", () => { drawHerringbone(); drawMap(); renderPractice(); });
+
+/* ---------- practice drills (scores are for this session only) ---------- */
+const PATTERNS = [
+  [0, 1, "T-junction turn left, or pass a side road on your right"],
+  [1, 0, "T-junction turn right, or pass a side road on your left"],
+  [1, 1, "Crossroads, straight on"],
+  [0, 2, "Crossroads turn left, or pass two roads on your right"],
+  [2, 0, "Crossroads turn right, or pass two roads on your left"]
+];
+const rnd = n => Math.floor(Math.random() * n);
+const pad = (n, w = 2) => String(n).padStart(w, "0");
+let drill = "junction", q = null;
+const marks = { junction: [0, 0], grid: [0, 0], time: [0, 0] };
+
+function newQuestion() {
+  if (drill === "junction") {
+    let i; do { i = rnd(PATTERNS.length); } while (q && q.i === i);
+    q = { i, read: Math.random() < 0.5, l: 0, r: 0 };
+  } else if (drill === "grid") {
+    const e0 = 60 + rnd(30), n0 = 40 + rnd(40);
+    q = { e0, n0, x: rnd(20), y: rnd(20), pick: null };
+  } else {
+    // weighted towards the traps: seconds past the minute, early arrivals, midnight
+    const due = Math.random() < 0.25 ? (Math.random() < 0.5 ? 1439 : 1) : 1200 + rnd(230);
+    const offset = [0, 0, 1, 2, 3, 5, -1, -2, -3][rnd(9)];
+    const act = (due + offset + 1440) % 1440;
+    const hm = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+    q = { due: hm(due), actual: hm(act) + ":" + pad(rnd(60)) };
+  }
+  q.done = false;
+  $("pFeedback").textContent = "";
+  renderPractice();
+}
+function mark(ok, why) {
+  q.done = true; marks[drill][1]++; if (ok) marks[drill][0]++;
+  $("pFeedback").textContent = (ok ? "✓ Correct. " : "✕ Not quite. ") + why;
+  renderPractice();
+}
+function renderPractice() {
+  if (!q) return;
+  const box = $("pAnswers"), canvas = $("pCanvas");
+  document.querySelectorAll("[data-drill]").forEach(b => b.classList.toggle("btn-active", b.dataset.drill === drill));
+  $("pScore").textContent = `${marks[drill][0]} / ${marks[drill][1]}`;
+  const width = canvas.parentElement.clientWidth - 24;
+  canvas.style.display = drill === "time" ? "none" : "block";
+  box.innerHTML = "";
+  const button = (label, cls, fn) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn " + cls; b.textContent = label;
+    b.disabled = q.done; b.onclick = fn; box.appendChild(b); return b;
+  };
+  if (drill === "junction") {
+    const [L, R, desc] = PATTERNS[q.i];
+    $("pQuestion").textContent = q.read ? "You are travelling up the page. What does this herringbone junction tell you?" : `${desc}. Which ticks do you draw?`;
+    if (width > 0) {
+      const c = fit(canvas, width, 170), x = width / 2;
+      line(c, x, 160, x, 10, css("--yellow"), 5);
+      // once answered, show the correct ticks
+      const l = q.read || q.done ? L : q.l, r = q.read || q.done ? R : q.r;
+      ticks(c, { road: "Yellow", passL: l, passR: r }, x, 85, [0, -1], [-1, 0], 48);
+      text(c, "↑ travel", x + 14, 150, css("--muted"));
+    }
+    const why = `${L} road(s) passed on the left, ${R} on the right: ${desc.toLowerCase()}.`;
+    if (q.read) PATTERNS.forEach((p, i) => button(p[2], "", () => mark(i === q.i, why)));
+    else {
+      const row = document.createElement("div"); row.className = "grid-2"; box.appendChild(row);
+      ["l", "r"].forEach(side => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.disabled = q.done;
+        b.textContent = `${side === "l" ? "Left" : "Right"} ticks: ${q[side]}`;
+        b.onclick = () => { q[side] = (q[side] + 1) % 3; renderPractice(); }; row.appendChild(b);
       });
-
-      const wakeLockBtn = document.getElementById("wakeLockBtn");
-      wakeLockBtn.addEventListener("click", async () => {
-        try {
-          if (wakeLockSentinel) {
-            await wakeLockSentinel.release();
-            wakeLockSentinel = null;
-            wakeLockBtn.classList.remove("active-green");
-            wakeLockBtn.textContent = "☀ Wake";
-            toast("Screen Wake Lock released");
-          } else if ("wakeLock" in navigator) {
-            wakeLockSentinel = await navigator.wakeLock.request("screen");
-            wakeLockBtn.classList.add("active-green");
-            wakeLockBtn.textContent = "☀ Awake";
-            wakeLockSentinel.addEventListener("release", () => {
-              wakeLockSentinel = null;
-              wakeLockBtn.classList.remove("active-green");
-              wakeLockBtn.textContent = "☀ Wake";
-            });
-            toast("Screen Wake Lock active");
-          } else {
-            toast("Wake Lock API not supported on this browser");
-          }
-        } catch (err) {
-          toast("Wake Lock unavailable: " + (err.message || "denied"));
-        }
-      });
-
-      /* ---------------------------------------------------------
-         BOTTOM NAVIGATION TABS
-      --------------------------------------------------------- */
-      const navBtns = document.querySelectorAll(".nav-btn");
-      const tabPanels = document.querySelectorAll(".tab-panel");
-      navBtns.forEach(btn => {
-        btn.addEventListener("click", () => {
-          const target = btn.dataset.tab;
-          navBtns.forEach(b => b.classList.toggle("active", b === btn));
-          tabPanels.forEach(p => p.classList.toggle("active", p.id === target));
-          if (target === "tab-herringbone") {
-            resizeCanvas();
-            drawHerringbone();
-          }
-        });
-      });
-
-      /* ---------------------------------------------------------
-         HERRINGBONE CANVAS RENDERER
-      --------------------------------------------------------- */
-      const canvas = document.getElementById("herringboneCanvas");
-      const ctx = canvas.getContext("2d");
-
-      function resizeCanvas() {
-        const wrap = canvas.parentElement;
-        if (!wrap) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = wrap.clientWidth;
-        const h = wrap.clientHeight;
-        if (w <= 0 || h <= 0) return;
-        canvas.width = Math.floor(w * dpr);
-        canvas.height = Math.floor(h * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      button("Check", "btn-green", () => mark(q.l === L && q.r === R, why));
+    }
+  } else if (drill === "grid") {
+    const ref = `${q.e0 + Math.floor(q.x / 10)}${q.x % 10} ${q.n0 + Math.floor(q.y / 10)}${q.y % 10}`;
+    $("pQuestion").textContent = `Tap the 100 m square for grid reference ${ref}, then press Check.`;
+    const size = Math.min(width, 340), m = 24, cell = (size - m - 10) / 20;
+    if (size > 0) {
+      const c = fit(canvas, size, size), X = i => m + i * cell, Y = j => size - m - j * cell;
+      for (let i = 0; i <= 20; i++) {
+        const major = i % 10 === 0, col = css(major ? "--muted" : "--border");
+        line(c, X(i), Y(0), X(i), Y(20), col, major ? 2 : 1);
+        line(c, X(0), Y(i), X(20), Y(i), col, major ? 2 : 1);
       }
-
-      function roadColor(road) {
-        const redMode = document.body.classList.contains("night-red");
-        if (redMode) {
-          if (road === "A-Road") return "#ff3b30";
-          if (road === "B-Road") return "#e02d24";
-          if (road === "Yellow") return "#ff5e54";
-          return "#c42b23";
-        }
-        if (road === "A-Road") return "#00e676";
-        if (road === "B-Road") return "#f97316";
-        if (road === "Yellow") return "#ffd400";
-        return "#e5e7eb";
+      for (let k = 0; k < 3; k++) {
+        text(c, q.e0 + k, X(k * 10), size - 10, css("--text"), "center");
+        text(c, q.n0 + k, 2, Y(k * 10), css("--text"));
       }
+      const fill = (p, col) => { c.fillStyle = col; c.fillRect(X(p.x) + 1, Y(p.y + 1) + 1, cell - 2, cell - 2); };
+      if (q.pick) fill(q.pick, css("--blue"));
+      if (q.done) fill(q, css("--green"));
+      canvas.onclick = e => {
+        if (drill !== "grid" || q.done) return;
+        const box2 = canvas.getBoundingClientRect();
+        const x = Math.floor((e.clientX - box2.left - m) / cell), y = Math.floor((size - m - (e.clientY - box2.top)) / cell);
+        if (x >= 0 && x < 20 && y >= 0 && y < 20) { q.pick = { x, y }; renderPractice(); }
+      };
+    }
+    button("Check", "btn-green", () => {
+      if (!q.pick) { $("pFeedback").textContent = "Tap a square first."; return; }
+      mark(q.pick.x === q.x && q.pick.y === q.y, "Along first, then up. The answer is shaded green.");
+    });
+  } else {
+    $("pQuestion").textContent = `Due ${q.due}. You hand in your time card at ${q.actual}. How many minutes of penalty?`;
+    const input = document.createElement("input");
+    input.type = "number"; input.min = "0"; input.inputMode = "numeric"; input.id = "pTime"; input.setAttribute("aria-label", "Penalty in minutes");
+    input.disabled = q.done; if (q.done) input.value = q.given; box.appendChild(input);
+    const check = () => {
+      if (input.value === "") { $("pFeedback").textContent = "Enter a number first."; return; }
+      const r = score(q.due, q.actual); q.given = Number(input.value);
+      mark(q.given === r.penalty, `${q.actual} counts as ${q.actual.slice(0, 5)}: ` + (r.diff === 0 ? "on time." : `${Math.abs(r.diff)} min ${r.status.toLowerCase()}${r.diff < 0 ? " × 2" : ""} = ${r.penalty}.`));
+    };
+    input.onkeydown = e => { if (e.key === "Enter" && !q.done) check(); };
+    button("Check", "btn-green", check);
+  }
+}
+document.querySelectorAll("[data-drill]").forEach(b => b.addEventListener("click", () => { drill = b.dataset.drill; newQuestion(); }));
+$("pNext").addEventListener("click", newQuestion);
 
-      function drawHerringbone() {
-        const wrap = canvas.parentElement;
-        const w = wrap.clientWidth || 360;
-        const h = wrap.clientHeight || 360;
-        const route = activeRoute();
-        const legs = route.legs;
-        const redMode = document.body.classList.contains("night-red");
-
-        ctx.clearRect(0, 0, w, h);
-        ctx.fillStyle = redMode ? "#060000" : "#050506";
-        ctx.fillRect(0, 0, w, h);
-
-        // Apply rotation & flip around centre
-        ctx.save();
-        ctx.translate(w / 2, h / 2);
-        ctx.rotate((rotationDeg * Math.PI) / 180);
-        if (isFlipped) ctx.scale(1, -1);
-
-        if (legs.length === 0) {
-          ctx.fillStyle = redMode ? "#a32620" : "#9a9aa2";
-          ctx.font = "bold 14px ui-monospace, monospace";
-          ctx.textAlign = "center";
-          ctx.fillText("No legs logged. Add a leg below.", 0, 0);
-          ctx.restore();
-          return;
-        }
-
-        if (viewMode === "circular") {
-          drawCircularView(w, h, legs, redMode);
-        } else {
-          drawLinearView(w, h, legs, redMode);
-        }
-
-        ctx.restore();
-
-        // Corner orientation badge (never rotated)
-        ctx.fillStyle = redMode ? "#a32620" : "#9a9aa2";
-        ctx.font = "700 11px ui-monospace, monospace";
-        ctx.textAlign = "left";
-        ctx.fillText(`${viewMode.toUpperCase()} • ${rotationDeg}°${isFlipped ? " • FLIP" : ""}`, 10, 18);
-      }
-
-      function drawCircularView(w, h, legs, redMode) {
-        const r = Math.min(w, h) * 0.30;
-        const n = legs.length;
-
-        // Main herringbone spine ring
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.strokeStyle = redMode ? "#ff2d20" : "#ffd400";
-        ctx.lineWidth = 4;
-        ctx.stroke();
-
-        // Start marker at 12 o'clock
-        ctx.fillStyle = redMode ? "#ff3b30" : "#00e676";
-        ctx.beginPath();
-        ctx.arc(0, -r, 7, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Draw each node/tick radially
-        legs.forEach((leg, i) => {
-          const angle = -Math.PI / 2 + (i / n) * Math.PI * 2;
-          const x = Math.cos(angle) * r;
-          const y = Math.sin(angle) * r;
-          const nx = Math.cos(angle);
-          const ny = Math.sin(angle);
-          const col = roadColor(leg.road);
-
-          // Determine side ticks from turn type
-          const isLeft = leg.turn.includes("Left");
-          const isRight = leg.turn.includes("Right");
-          const isT = leg.turn.startsWith("T-");
-          const isSlot = leg.turn.startsWith("Slot");
-          const isHairpin = leg.turn.includes("Hairpin");
-
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 3;
-
-          if (isT) {
-            // Draw T-bar stub across ring
-            ctx.beginPath();
-            ctx.moveTo(x - nx * 16, y - ny * 16);
-            ctx.lineTo(x + nx * 16, y + ny * 16);
-            ctx.stroke();
-          }
-
-          if (isLeft) {
-            ctx.beginPath();
-            ctx.moveTo(x, y);
-            const len = isSlot ? 24 : 18;
-            ctx.lineTo(x - nx * len, y - ny * len);
-            ctx.stroke();
-          }
-          if (isRight) {
-            ctx.beginPath();
-            ctx.moveTo(x, y);
-            const len = isSlot ? 24 : 18;
-            ctx.lineTo(x + nx * len, y + ny * len);
-            ctx.stroke();
-          }
-          if (isHairpin) {
-            ctx.beginPath();
-            ctx.arc(x + (isRight ? nx * 10 : -nx * 10), y + (isRight ? ny * 10 : -ny * 10), 6, 0, Math.PI * 2);
-            ctx.stroke();
-          }
-
-          // Node dot
-          ctx.fillStyle = col;
-          ctx.beginPath();
-          ctx.arc(x, y, 5, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Label outside ring
-          const lx = Math.cos(angle) * (r + 34);
-          const ly = Math.sin(angle) * (r + 34);
-          ctx.fillStyle = redMode ? "#ff453a" : "#ffffff";
-          ctx.font = "bold 11px ui-monospace, monospace";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          const distTxt = leg.unit === "yd" ? `${leg.dist}yd` : `${Number(leg.dist).toFixed(2)}m`;
-          ctx.fillText(`#${i + 1} ${distTxt}`, lx, ly - 6);
-
-          ctx.fillStyle = col;
-          ctx.font = "700 10px ui-monospace, monospace";
-          const shortNote = leg.note ? leg.note.slice(0, 14) : leg.turn;
-          ctx.fillText(shortNote, lx, ly + 7);
-        });
-
-        // Centre summary
-        ctx.fillStyle = redMode ? "#ff453a" : "#ffd400";
-        ctx.font = "900 16px ui-monospace, monospace";
-        ctx.textAlign = "center";
-        ctx.fillText(`${n} LEGS`, 0, -6);
-        ctx.fillStyle = redMode ? "#a32620" : "#9a9aa2";
-        ctx.font = "700 11px ui-monospace, monospace";
-        ctx.fillText(`${totalMiles(legs).toFixed(2)} MI`, 0, 14);
-      }
-
-      function drawLinearView(w, h, legs, redMode) {
-        const padY = 38;
-        const usableH = h - padY * 2;
-        const topY = -usableH / 2;
-        const step = legs.length > 1 ? usableH / (legs.length - 1) : 0;
-
-        // Vertical spine
-        ctx.beginPath();
-        ctx.moveTo(0, topY);
-        ctx.lineTo(0, topY + usableH);
-        ctx.strokeStyle = redMode ? "#ff2d20" : "#ffd400";
-        ctx.lineWidth = 4;
-        ctx.stroke();
-
-        legs.forEach((leg, i) => {
-          const y = topY + (legs.length === 1 ? usableH / 2 : i * step);
-          const col = roadColor(leg.road);
-          const isLeft = leg.turn.includes("Left");
-          const isRight = leg.turn.includes("Right");
-
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 3;
-          if (isLeft) {
-            ctx.beginPath();
-            ctx.moveTo(0, y);
-            ctx.lineTo(-34, y);
-            ctx.stroke();
-          }
-          if (isRight) {
-            ctx.beginPath();
-            ctx.moveTo(0, y);
-            ctx.lineTo(34, y);
-            ctx.stroke();
-          }
-
-          ctx.fillStyle = col;
-          ctx.beginPath();
-          ctx.arc(0, y, 5, 0, Math.PI * 2);
-          ctx.fill();
-
-          const distTxt = leg.unit === "yd" ? `${leg.dist} yd` : `${Number(leg.dist).toFixed(2)} mi`;
-          ctx.font = "bold 11px ui-monospace, monospace";
-          ctx.textBaseline = "middle";
-          ctx.fillStyle = redMode ? "#ff453a" : "#ffffff";
-          ctx.textAlign = "right";
-          ctx.fillText(`#${i + 1} ${distTxt}`, -42, y);
-
-          ctx.fillStyle = col;
-          ctx.textAlign = "left";
-          ctx.fillText(`${leg.turn}${leg.note ? " • " + leg.note : ""}`.slice(0, 26), 42, y);
-        });
-      }
-
-      function totalMiles(legs) {
-        return legs.reduce((acc, l) => {
-          const val = parseFloat(l.dist) || 0;
-          return acc + (l.unit === "yd" ? val / 1760 : val);
-        }, 0);
-      }
-
-      function roadTagClass(road) {
-        if (road === "A-Road") return "tag-a";
-        if (road === "B-Road") return "tag-b";
-        if (road === "Yellow") return "tag-y";
-        return "tag-w";
-      }
-
-      function renderLegs() {
-        const route = activeRoute();
-        const list = document.getElementById("legList");
-        document.getElementById("legCount").textContent = route.legs.length;
-        document.getElementById("totalDistLabel").textContent = `Total: ${totalMiles(route.legs).toFixed(2)} mi`;
-
-        if (route.legs.length === 0) {
-          list.innerHTML = `<div style="color:var(--muted); font-size:0.82rem; text-align:center; padding:12px;">No legs added yet.</div>`;
-        } else {
-          list.innerHTML = route.legs.map((leg, idx) => `
-            <div class="list-item">
-              <div class="item-main">
-                <div class="item-title">
-                  <span class="mono" style="color:var(--yellow);">#${idx + 1}</span>
-                  <span>${escapeHtml(leg.turn)}</span>
-                  <span class="tag ${roadTagClass(leg.road)}">${escapeHtml(leg.road)}</span>
-                </div>
-                <div class="item-meta">${escapeHtml(String(leg.dist))} ${escapeHtml(leg.unit)}${leg.note ? " • " + escapeHtml(leg.note) : ""}</div>
-              </div>
-              <button type="button" class="btn btn-sm btn-red" data-del-leg="${leg.id}">Delete</button>
-            </div>
-          `).join("");
-
-          list.querySelectorAll("[data-del-leg]").forEach(btn => {
-            btn.addEventListener("click", () => {
-              route.legs = route.legs.filter(l => l.id !== btn.dataset.delLeg);
-              saveState();
-              renderAll();
-              toast("Leg deleted");
-            });
-          });
-        }
-        drawHerringbone();
-      }
-
-      document.getElementById("legForm").addEventListener("submit", e => {
-        e.preventDefault();
-        const dist = parseFloat(document.getElementById("legDist").value);
-        const unit = document.getElementById("legUnit").value;
-        const road = document.getElementById("legRoad").value;
-        const turn = document.getElementById("legTurn").value;
-        const note = document.getElementById("legNote").value.trim();
-
-        if (isNaN(dist) || dist < 0) return;
-        activeRoute().legs.push({ id: uid("l"), dist, unit, road, turn, note });
-        document.getElementById("legNote").value = "";
-        saveState();
-        renderAll();
-        toast("Leg added to herringbone");
+/* ---------- printable herringbone: black on white, leg 1 at the bottom of page 1 ---------- */
+function buildPrint() {
+  const legs = route().legs, notes = $("printNotes").checked, PER = 10, ROW = 84, pages = Math.ceil(legs.length / PER);
+  const t = (x, y, v, anchor = "start", size = 14, weight = 700) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}">${esc(v)}</text>`;
+  const ln = (x1, y1, x2, y2, w) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${w}"/>`;
+  let run = 0, html = "";
+  for (let p = 0; p < pages; p++) {
+    const chunk = legs.slice(p * PER, (p + 1) * PER), H = PER * ROW + 40, x = 300, base = H - 20;
+    let g = ln(x, base, x, base - chunk.length * ROW, 5) + `<circle cx="${x}" cy="${base}" r="7"/>`;
+    chunk.forEach((l, i) => {
+      run += miles(l);
+      const y = base - (i + 0.6) * ROW;
+      [[l.passL, -1], [l.passR, 1]].forEach(([n, side]) => {
+        for (let k = 0; k < n; k++) { const ty = y + (k - (n - 1) / 2) * 11; g += ln(x, ty, x + side * 52, ty, 4); }
       });
+      g += `<circle cx="${x}" cy="${y}" r="6"/>`;
+      g += t(10, y + 5, p * PER + i + 1, "start", 20, 900);
+      g += t(215, y - 4, `${run.toFixed(2)} mi`, "end", 17, 900) + t(215, y + 15, `+${distText(l)}`, "end", 13, 400);
+      g += t(372, y - 4, notes ? l.note : "") + t(372, y + 15, l.road, "start", 13, 400);
+    });
+    html += `<section class="print-page"><h1>${esc(state.activeRouteName)}</h1>
+      <p>Read from the bottom up. Ticks are roads you pass. Total ${total(legs).toFixed(2)} mi. Page ${p + 1} of ${pages}.</p>
+      <svg viewBox="0 0 620 ${H}" font-family="sans-serif" fill="#000">${g}</svg></section>`;
+  }
+  $("printArea").innerHTML = html;
+}
+$("printBtn").addEventListener("click", () => {
+  if (!route().legs.length) return toast("Add some legs first");
+  buildPrint(); window.print();
+});
+window.addEventListener("beforeprint", buildPrint);
 
-      document.getElementById("viewCircularBtn").addEventListener("click", () => {
-        viewMode = "circular";
-        document.getElementById("viewCircularBtn").classList.add("btn-active");
-        document.getElementById("viewLinearBtn").classList.remove("btn-active");
-        drawHerringbone();
-      });
-      document.getElementById("viewLinearBtn").addEventListener("click", () => {
-        viewMode = "linear";
-        document.getElementById("viewLinearBtn").classList.add("btn-active");
-        document.getElementById("viewCircularBtn").classList.remove("btn-active");
-        drawHerringbone();
-      });
-      document.getElementById("rotateBtn").addEventListener("click", () => {
-        rotationDeg = (rotationDeg + 90) % 360;
-        document.getElementById("rotVal").textContent = rotationDeg + "°";
-        drawHerringbone();
-      });
-      document.getElementById("flipBtn").addEventListener("click", () => {
-        isFlipped = !isFlipped;
-        document.getElementById("flipBtn").classList.toggle("btn-active", isFlipped);
-        drawHerringbone();
-      });
-      document.getElementById("undoLegBtn").addEventListener("click", () => {
-        const legs = activeRoute().legs;
-        if (legs.length === 0) return toast("Nothing to undo");
-        legs.pop();
-        saveState();
-        renderAll();
-        toast("Last leg undone");
-      });
-      document.getElementById("clearLegsBtn").addEventListener("click", () => {
-        const legs = activeRoute().legs;
-        if (legs.length === 0) return;
-        legs.length = 0;
-        saveState();
-        renderAll();
-        toast("Herringbone cleared");
-      });
-
-      /* ---------------------------------------------------------
-         SCATTER MAPPER & GRID LOGGER
-      --------------------------------------------------------- */
-      function renderScatter() {
-        const route = activeRoute();
-        const items = route.scatter;
-        let collectedPts = 0;
-        let possiblePts = 0;
-        let found = 0;
-
-        items.forEach(s => {
-          const pts = parseInt(s.pts, 10) || 0;
-          possiblePts += pts;
-          if (s.status === "Collected") {
-            collectedPts += pts;
-            found++;
-          }
-        });
-
-        document.getElementById("scatterCollectedPts").textContent = collectedPts;
-        document.getElementById("scatterPossiblePts").textContent = possiblePts;
-        document.getElementById("scatterFoundCount").textContent = `${found}/${items.length}`;
-
-        const list = document.getElementById("scatterList");
-        if (items.length === 0) {
-          list.innerHTML = `<div style="color:var(--muted); font-size:0.82rem; text-align:center; padding:12px;">No scatter controls logged.</div>`;
-          return;
-        }
-
-        list.innerHTML = items.map(s => {
-          const stClass = s.status.toLowerCase();
-          const gpsLine = s.gps
-            ? `GPS: ${s.gps.lat.toFixed(5)}, ${s.gps.lon.toFixed(5)} (±${s.gps.accYd} yd)`
-            : "GPS: Not stamped";
-          return `
-            <div class="list-item">
-              <div class="item-main">
-                <div class="item-title">
-                  <span style="color:var(--yellow);">${escapeHtml(s.code)}</span>
-                  <span class="tag tag-w">${escapeHtml(s.grid)}</span>
-                  <span class="tag tag-y">${s.pts} pts</span>
-                </div>
-                <div class="item-meta">${escapeHtml(s.note || "No clue")} • ${gpsLine}</div>
-              </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                <button type="button" class="status-chip ${stClass}" data-cycle-sc="${s.id}">${s.status}</button>
-                <button type="button" class="btn btn-sm" data-gps-sc="${s.id}">GPS</button>
-                <button type="button" class="btn btn-sm btn-red" data-del-sc="${s.id}">✕</button>
-              </div>
-            </div>
-          `;
-        }).join("");
-
-        list.querySelectorAll("[data-cycle-sc]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const item = route.scatter.find(x => x.id === btn.dataset.cycleSc);
-            if (!item) return;
-            const order = ["Pending", "Collected", "Missed"];
-            item.status = order[(order.indexOf(item.status) + 1) % order.length];
-            saveState();
-            renderScatter();
-          });
-        });
-
-        list.querySelectorAll("[data-gps-sc]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const item = route.scatter.find(x => x.id === btn.dataset.gpsSc);
-            if (!item) return;
-            if (!navigator.geolocation) {
-              return toast("Geolocation not supported");
-            }
-            toast("Acquiring GPS fix...");
-            navigator.geolocation.getCurrentPosition(
-              pos => {
-                // Convert metres accuracy from Web API to yards (1 m = 1.09361 yd)
-                const accYd = Math.round((pos.coords.accuracy || 0) * 1.09361);
-                item.gps = {
-                  lat: pos.coords.latitude,
-                  lon: pos.coords.longitude,
-                  accYd
-                };
-                saveState();
-                renderScatter();
-                toast(`GPS stamped (±${accYd} yd)`);
-              },
-              err => toast("GPS error: " + (err.message || "unavailable")),
-              { enableHighAccuracy: true, timeout: 10000 }
-            );
-          });
-        });
-
-        list.querySelectorAll("[data-del-sc]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            route.scatter = route.scatter.filter(x => x.id !== btn.dataset.delSc);
-            saveState();
-            renderScatter();
-            toast("Control removed");
-          });
-        });
-      }
-
-      document.getElementById("scatterForm").addEventListener("submit", e => {
-        e.preventDefault();
-        const code = document.getElementById("scCode").value.trim().toUpperCase();
-        const grid = document.getElementById("scGrid").value.trim().toUpperCase();
-        const pts = parseInt(document.getElementById("scPts").value, 10) || 0;
-        const note = document.getElementById("scNote").value.trim();
-        if (!code || !grid) return;
-
-        activeRoute().scatter.push({ id: uid("s"), code, grid, pts, status: "Pending", note, gps: null });
-        document.getElementById("scCode").value = "";
-        document.getElementById("scGrid").value = "";
-        document.getElementById("scNote").value = "";
-        saveState();
-        renderScatter();
-        toast("Scatter control added");
-      });
-
-      /* ---------------------------------------------------------
-         WAMC TIME & PENALTY CALCULATOR
-         Early: 2 mins penalty per min (or fraction) early
-         Late:  1 min penalty per min (or fraction) late
-      --------------------------------------------------------- */
-      function parseHMS(str) {
-        const parts = (str || "00:00:00").split(":").map(Number);
-        const h = parts[0] || 0;
-        const m = parts[1] || 0;
-        const s = parts[2] || 0;
-        return h * 3600 + m * 60 + s;
-      }
-
-      function formatDiff(absSec) {
-        const h = Math.floor(absSec / 3600);
-        const m = Math.floor((absSec % 3600) / 60);
-        const s = absSec % 60;
-        return [h, m, s].map(v => String(v).padStart(2, "0")).join(":");
-      }
-
-      function calculateWamc() {
-        const control = document.getElementById("wamcControl").value.trim() || "Control";
-        const dueStr = document.getElementById("wamcDue").value || "00:00:00";
-        const actStr = document.getElementById("wamcActual").value || "00:00:00";
-        const diffSec = parseHMS(actStr) - parseHMS(dueStr); // negative = early, positive = late
-
-        let status = "ON TIME";
-        let penalty = 0;
-        let detail = "Diff: 00:00:00 • Exact due time";
-        const banner = document.getElementById("wamcResult");
-        banner.className = "result-banner";
-
-        if (diffSec < 0) {
-          const minsEarly = Math.ceil(Math.abs(diffSec) / 60);
-          status = "EARLY";
-          penalty = minsEarly * 2;
-          detail = `Diff: -${formatDiff(Math.abs(diffSec))} • ${minsEarly} min(s) early × 2`;
-          banner.classList.add("status-early");
-          document.getElementById("wamcStatus").style.color = "var(--red)";
-        } else if (diffSec > 0) {
-          const minsLate = Math.ceil(diffSec / 60);
-          status = "LATE";
-          penalty = minsLate * 1;
-          detail = `Diff: +${formatDiff(diffSec)} • ${minsLate} min(s) late × 1`;
-          banner.classList.add("status-late");
-          document.getElementById("wamcStatus").style.color = "var(--yellow)";
-        } else {
-          banner.classList.add("status-ontime");
-          document.getElementById("wamcStatus").style.color = "var(--green)";
-        }
-
-        document.getElementById("wamcStatus").textContent = status;
-        document.getElementById("wamcPenalty").textContent = `${penalty} min`;
-        document.getElementById("wamcDetail").textContent = detail;
-
-        lastWamcCalc = { control, due: dueStr, actual: actStr, status, penalty, diffSec };
-      }
-
-      document.getElementById("wamcForm").addEventListener("submit", e => {
-        e.preventDefault();
-        calculateWamc();
-      });
-
-      document.getElementById("stampNowBtn").addEventListener("click", () => {
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, "0");
-        const mm = String(now.getMinutes()).padStart(2, "0");
-        const ss = String(now.getSeconds()).padStart(2, "0");
-        document.getElementById("wamcActual").value = `${hh}:${mm}:${ss}`;
-        calculateWamc();
-        toast("Stamped current time");
-      });
-
-      document.getElementById("logTimeCardBtn").addEventListener("click", () => {
-        calculateWamc();
-        activeRoute().timeCards.unshift({ id: uid("t"), ...lastWamcCalc });
-        saveState();
-        renderTimeCards();
-        toast("Logged to Time Card");
-      });
-
-      document.getElementById("clearTimeCardBtn").addEventListener("click", () => {
-        activeRoute().timeCards = [];
-        saveState();
-        renderTimeCards();
-        toast("Time Card history cleared");
-      });
-
-      function renderTimeCards() {
-        const list = document.getElementById("timeCardList");
-        const cards = activeRoute().timeCards;
-        if (cards.length === 0) {
-          list.innerHTML = `<div style="color:var(--muted); font-size:0.82rem; text-align:center; padding:12px;">No time checks logged.</div>`;
-          return;
-        }
-        list.innerHTML = cards.map(c => {
-          const col = c.status === "ON TIME" ? "tag-a" : (c.status === "EARLY" ? "tag-b" : "tag-y");
-          return `
-            <div class="list-item">
-              <div class="item-main">
-                <div class="item-title">
-                  <span>${escapeHtml(c.control)}</span>
-                  <span class="tag ${col}">${c.status}</span>
-                  <span class="mono" style="color:var(--yellow);">${c.penalty}m pen</span>
-                </div>
-                <div class="item-meta">Due ${escapeHtml(c.due)} • Act ${escapeHtml(c.actual)}</div>
-              </div>
-              <button type="button" class="btn btn-sm btn-red" data-del-tc="${c.id}">✕</button>
-            </div>
-          `;
-        }).join("");
-
-        list.querySelectorAll("[data-del-tc]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            activeRoute().timeCards = activeRoute().timeCards.filter(x => x.id !== btn.dataset.delTc);
-            saveState();
-            renderTimeCards();
-          });
-        });
-      }
-
-      /* ---------------------------------------------------------
-         ROUTES & JSON BACKUP
-      --------------------------------------------------------- */
-      function renderRoutes() {
-        document.getElementById("activeRouteLabel").textContent = state.activeRouteName;
-        const list = document.getElementById("savedRoutesList");
-        const names = Object.keys(state.routes);
-
-        list.innerHTML = names.map(name => {
-          const r = state.routes[name];
-          const isActive = name === state.activeRouteName;
-          return `
-            <div class="list-item" style="${isActive ? "border-color:var(--yellow);" : ""}">
-              <div class="item-main">
-                <div class="item-title">
-                  <span>${escapeHtml(name)}</span>
-                  ${isActive ? '<span class="tag tag-y">ACTIVE</span>' : ""}
-                </div>
-                <div class="item-meta">${r.legs.length} legs • ${r.scatter.length} scatter • ${r.timeCards.length} TC logs</div>
-              </div>
-              <div style="display:flex; gap:6px;">
-                ${!isActive ? `<button type="button" class="btn btn-sm btn-yellow" data-load-route="${escapeAttr(name)}">Load</button>` : ""}
-                ${names.length > 1 ? `<button type="button" class="btn btn-sm btn-red" data-del-route="${escapeAttr(name)}">✕</button>` : ""}
-              </div>
-            </div>
-          `;
-        }).join("");
-
-        list.querySelectorAll("[data-load-route]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            state.activeRouteName = btn.dataset.loadRoute;
-            saveState();
-            renderAll();
-            toast(`Loaded "${state.activeRouteName}"`);
-          });
-        });
-
-        list.querySelectorAll("[data-del-route]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const target = btn.dataset.delRoute;
-            delete state.routes[target];
-            if (state.activeRouteName === target) {
-              state.activeRouteName = Object.keys(state.routes)[0];
-            }
-            saveState();
-            renderAll();
-            toast(`Deleted "${target}"`);
-          });
-        });
-      }
-
-      document.getElementById("saveRouteBtn").addEventListener("click", () => {
-        const input = document.getElementById("newRouteName");
-        const name = input.value.trim();
-        if (!name) return toast("Enter a route name");
-        const cur = activeRoute();
-        state.routes[name] = JSON.parse(JSON.stringify({ ...cur, name }));
-        state.activeRouteName = name;
-        input.value = "";
-        saveState();
-        renderAll();
-        toast(`Saved route "${name}"`);
-      });
-
-      document.getElementById("exportJsonBtn").addEventListener("click", () => {
-        const route = activeRoute();
-        const blob = new Blob([JSON.stringify(route, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        const safeName = route.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-        a.href = url;
-        a.download = `rodge100_${safeName}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        toast("JSON exported");
-      });
-
-      document.getElementById("importJsonInput").addEventListener("change", e => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const data = JSON.parse(String(reader.result));
-            const routeName = (data.name || file.name.replace(/\.json$/i, "") || "Imported Route").trim();
-            state.routes[routeName] = {
-              name: routeName,
-              legs: Array.isArray(data.legs) ? data.legs : [],
-              scatter: Array.isArray(data.scatter) ? data.scatter : [],
-              timeCards: Array.isArray(data.timeCards) ? data.timeCards : []
-            };
-            state.activeRouteName = routeName;
-            saveState();
-            renderAll();
-            toast(`Imported "${routeName}"`);
-          } catch (err) {
-            toast("Invalid JSON file");
-          }
-          e.target.value = "";
-        };
-        reader.readAsText(file);
-      });
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;")
-          .replace(/'/g, "&#39;");
-      }
-      function escapeAttr(str) {
-        return escapeHtml(str);
-      }
-
-      function renderAll() {
-        renderLegs();
-        renderScatter();
-        renderTimeCards();
-        renderRoutes();
-      }
-
-      window.addEventListener("resize", () => {
-        resizeCanvas();
-        drawHerringbone();
-      });
-
-      window.addEventListener("load", () => {
-        applyNightRed();
-        resizeCanvas();
-        renderAll();
-        calculateWamc();
-      });
-    })();
+window.__test = { parseGrid, toOSGB, score, quiz: () => ({ drill, q }) };
+applyNight(); applyView(); save(); renderAll(); calc(); newQuestion();
+if (loadProblem) toast(loadProblem);
+})();
   </script>
 </body>
 </html>
