@@ -6,10 +6,6 @@
   <meta name="theme-color" content="#000000" />
   <title>RODGE 100: Plot-and-Bash Herringbone &amp; Scatter Mapper</title>
   <style>
-    /* =========================================================
-       DESIGN TOKENS & OLED HIGH-CONTRAST THEME
-       Pure OLED black background, safety yellow, green, red
-    ========================================================= */
     :root {
       --bg: #000000;
       --surface: #0b0b0c;
@@ -30,7 +26,6 @@
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     }
 
-    /* Night Red Cockpit Mode: preserves night vision in the car */
     body.night-red {
       --bg: #050000;
       --surface: #120000;
@@ -47,484 +42,136 @@
       --accent-ink: #000000;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font);
-      overflow-x: hidden;
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg); color: var(--text); font-family: var(--font); overflow-x: hidden;
     }
+    body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 
-    body {
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-      min-height: 100dvh;
-    }
-
-    /* Top Header */
     .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(0, 0, 0, 0.94);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(0, 0, 0, 0.94); border-bottom: 1px solid var(--border);
+      padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    body.night-red .topbar {
-      background: rgba(5, 0, 0, 0.96);
-    }
+    body.night-red .topbar { background: rgba(5, 0, 0, 0.96); }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .badge-100 {
-      background: var(--yellow);
-      color: #000000;
-      font-family: var(--mono);
-      font-weight: 900;
-      font-size: 0.78rem;
-      padding: 4px 8px;
-      border-radius: 8px;
-      letter-spacing: 0.04em;
-      flex-shrink: 0;
+      background: var(--yellow); color: #000000; font-family: var(--mono); font-weight: 900;
+      font-size: 0.78rem; padding: 4px 8px; border-radius: 8px; letter-spacing: 0.04em; flex-shrink: 0;
     }
-    .brand-title {
-      font-size: 0.85rem;
-      font-weight: 800;
-      line-height: 1.1;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .brand-sub {
-      font-size: 0.68rem;
-      color: var(--muted);
-      font-family: var(--mono);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .brand-title { font-size: 0.85rem; font-weight: 800; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 0.68rem; color: var(--muted); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .pill-btn {
-      min-height: 38px;
-      padding: 6px 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 0.74rem;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      cursor: pointer;
+      min-height: 38px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 0.74rem; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
     }
-    .pill-btn.active-red {
-      border-color: var(--red);
-      color: var(--red);
-      background: #240000;
-    }
-    .pill-btn.active-green {
-      border-color: var(--green);
-      color: var(--green);
-    }
+    .pill-btn.active-red { border-color: var(--red); color: var(--red); background: #240000; }
+    .pill-btn.active-green { border-color: var(--green); color: var(--green); }
 
-    /* Main Content Container */
-    main {
-      flex: 1;
-      width: 100%;
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 12px 12px 92px;
-    }
+    main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 12px 12px 92px; }
+    .tab-panel { display: none; flex-direction: column; gap: 12px; }
+    .tab-panel.active { display: flex; }
 
-    .tab-panel {
-      display: none;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .tab-panel.active {
-      display: flex;
-    }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .card-title { font-size: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--yellow); margin: 0; }
 
-    /* Cards */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px;
-    }
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-    .card-title {
-      font-size: 0.85rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--yellow);
-      margin: 0;
-    }
-
-    /* Canvas Wrapper */
     .canvas-wrap {
-      position: relative;
-      width: 100%;
-      height: 420px;
-      background: #050506;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
+      position: relative; width: 100%; height: 420px; background: #050506;
+      border: 1px solid var(--border); border-radius: 12px; overflow: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
     }
-    body.night-red .canvas-wrap {
-      background: #060000;
-    }
-    @media (min-width: 640px) {
-      .canvas-wrap { height: 430px; }
-    }
-    canvas#herringboneCanvas {
-      display: block;
-    }
+    body.night-red .canvas-wrap { background: #060000; }
+    @media (min-width: 640px) { .canvas-wrap { height: 430px; } }
+    canvas#herringboneCanvas { display: block; }
+    .canvas-hud { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 
-    .canvas-hud {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 480px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
 
-    /* Forms & Touch Targets */
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    input[type="text"], input[type="number"], input[type="time"], select, textarea {
+      width: 100%; min-height: var(--tap); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 0.95rem; font-family: var(--font); outline: none;
     }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-    @media (max-width: 480px) {
-      .grid-3 {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
+    input:focus, select:focus, textarea:focus { border-color: var(--yellow); }
+    .mono { font-family: var(--mono); }
 
-    label.field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    input[type="text"],
-    input[type="number"],
-    input[type="time"],
-    select,
-    textarea {
-      width: 100%;
-      min-height: var(--tap);
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 0.95rem;
-      font-family: var(--font);
-      outline: none;
-    }
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--yellow);
-    }
-
-    .mono {
-      font-family: var(--mono);
-    }
-
-    /* Buttons */
     .btn {
-      min-height: var(--tap);
-      padding: 10px 14px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 0.88rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: transform 0.08s ease;
+      min-height: var(--tap); padding: 10px 14px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 0.88rem; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: transform 0.08s ease;
     }
-    .btn:active {
-      transform: scale(0.97);
-    }
-    .btn-sm {
-      min-height: 38px;
-      padding: 6px 10px;
-      font-size: 0.76rem;
-      border-radius: 9px;
-    }
-    .btn-yellow {
-      background: var(--yellow);
-      color: #000000;
-      border-color: var(--yellow);
-    }
-    .btn-green {
-      background: var(--green);
-      color: #000000;
-      border-color: var(--green);
-    }
-    .btn-red {
-      background: transparent;
-      color: var(--red);
-      border-color: var(--red);
-    }
-    .btn-active {
-      border-color: var(--yellow);
-      color: var(--yellow);
-      background: rgba(255, 212, 0, 0.12);
-    }
+    .btn:active { transform: scale(0.97); }
+    .btn-sm { min-height: 38px; padding: 6px 10px; font-size: 0.76rem; border-radius: 9px; }
+    .btn-yellow { background: var(--yellow); color: #000000; border-color: var(--yellow); }
+    .btn-green { background: var(--green); color: #000000; border-color: var(--green); }
+    .btn-red { background: transparent; color: var(--red); border-color: var(--red); }
+    .btn-active { border-color: var(--yellow); color: var(--yellow); background: rgba(255, 212, 0, 0.12); }
 
-    /* Lists */
-    .list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .list { display: flex; flex-direction: column; gap: 8px; }
     .list-item {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
-    .item-main {
-      min-width: 0;
-      flex: 1 1 180px;
-    }
-    .item-title {
-      font-weight: 800;
-      font-size: 0.92rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .item-meta {
-      font-size: 0.76rem;
-      color: var(--muted);
-      font-family: var(--mono);
-      margin-top: 3px;
-    }
-    .tag {
-      font-size: 0.66rem;
-      font-weight: 900;
-      font-family: var(--mono);
-      padding: 2px 6px;
-      border-radius: 6px;
-      text-transform: uppercase;
-      border: 1px solid var(--border);
-    }
+    .item-main { min-width: 0; flex: 1 1 180px; }
+    .item-title { font-weight: 800; font-size: 0.92rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .item-meta { font-size: 0.76rem; color: var(--muted); font-family: var(--mono); margin-top: 3px; }
+    .tag { font-size: 0.66rem; font-weight: 900; font-family: var(--mono); padding: 2px 6px; border-radius: 6px; text-transform: uppercase; border: 1px solid var(--border); }
     .tag-a { color: var(--green); border-color: var(--green); }
     .tag-b { color: #f97316; border-color: #f97316; }
     .tag-y { color: var(--yellow); border-color: var(--yellow); }
     .tag-w { color: var(--white-road); border-color: var(--white-road); }
 
-    /* Stats Strip */
-    .stats-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-    .stat-box {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      text-align: center;
-    }
-    .stat-val {
-      font-family: var(--mono);
-      font-size: 1.25rem;
-      font-weight: 900;
-      color: var(--yellow);
-    }
-    .stat-lbl {
-      font-size: 0.68rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      font-weight: 700;
-      margin-top: 2px;
-    }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
+    .stat-val { font-family: var(--mono); font-size: 1.25rem; font-weight: 900; color: var(--yellow); }
+    .stat-lbl { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; font-weight: 700; margin-top: 2px; }
 
-    /* WAMC Result Banner */
-    .result-banner {
-      border-radius: 14px;
-      border: 2px solid var(--border);
-      background: var(--surface-2);
-      padding: 14px;
-      text-align: center;
-    }
+    .result-banner { border-radius: 14px; border: 2px solid var(--border); background: var(--surface-2); padding: 14px; text-align: center; }
     .result-banner.status-ontime { border-color: var(--green); }
     .result-banner.status-early { border-color: var(--red); }
     .result-banner.status-late { border-color: var(--yellow); }
-    .result-status {
-      font-family: var(--mono);
-      font-size: 1.15rem;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-    }
-    .result-penalty {
-      font-family: var(--mono);
-      font-size: 2.1rem;
-      font-weight: 900;
-      margin: 4px 0;
-    }
-    .result-detail {
-      font-size: 0.8rem;
-      color: var(--muted);
-      font-family: var(--mono);
-    }
+    .result-status { font-family: var(--mono); font-size: 1.15rem; font-weight: 900; letter-spacing: 0.06em; }
+    .result-penalty { font-family: var(--mono); font-size: 2.1rem; font-weight: 900; margin: 4px 0; }
+    .result-detail { font-size: 0.8rem; color: var(--muted); font-family: var(--mono); }
 
-    /* Bottom Navigation Bar */
     .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 50;
-      background: var(--bg);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-      gap: 4px;
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: var(--bg); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); gap: 4px;
     }
     body.night-red .bottom-nav { background: var(--bg); }
     .nav-btn {
-      min-height: 54px;
-      min-width: 0;
-      white-space: nowrap;
-      border: 1px solid transparent;
-      border-radius: 12px;
-      background: transparent;
-      color: var(--muted);
-      font-size: 0.64rem;
-      font-weight: 800;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      cursor: pointer;
+      min-height: 54px; min-width: 0; white-space: nowrap; border: 1px solid transparent; border-radius: 12px;
+      background: transparent; color: var(--muted); font-size: 0.64rem; font-weight: 800;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer;
     }
     .nav-btn .ico { font-size: 1.15rem; line-height: 1; }
-    .nav-btn.active {
-      color: var(--yellow);
-      background: var(--surface-2);
-      border-color: var(--border);
-    }
+    .nav-btn.active { color: var(--yellow); background: var(--surface-2); border-color: var(--border); }
 
-    /* Toast */
     #toast {
-      position: fixed;
-      bottom: 84px;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--yellow);
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 100;
-      max-width: 90vw;
-      width: max-content;
-      text-align: center;
-      display: flex;
-      gap: 10px;
-      align-items: center;
+      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--yellow);
+      padding: 10px 16px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100; max-width: 90vw; width: max-content; text-align: center; display: flex; gap: 10px; align-items: center;
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     #toast.show.has-undo { pointer-events: auto; }
-    #toast button {
-      min-height: 40px;
-      padding: 4px 14px;
-      border-radius: 999px;
-      border: 0;
-      background: var(--yellow);
-      color: #000;
-      font-weight: 900;
-      cursor: pointer;
-    }
+    #toast button { min-height: 40px; padding: 4px 14px; border-radius: 999px; border: 0; background: var(--yellow); color: #000; font-weight: 900; cursor: pointer; }
 
-    /* Status chips & locked badges */
     .status-chip {
-      min-height: 36px;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 0.74rem;
-      font-weight: 800;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
+      min-height: 36px; padding: 4px 10px; border-radius: 8px; font-size: 0.74rem; font-weight: 800;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
-    .status-chip.collected {
-      color: #000;
-      background: var(--green);
-      border-color: var(--green);
-      cursor: default;
-      user-select: none;
-    }
+    .status-chip.collected { color: #000; background: var(--green); border-color: var(--green); cursor: default; user-select: none; }
     .status-chip.missed { color: #000; background: var(--red); border-color: var(--red); }
     .status-chip.pending { color: var(--yellow); border-color: var(--yellow); }
     body.night-red .status-chip.collected { background: var(--red); color: #000; border: 2px solid var(--red); }
@@ -534,38 +181,19 @@
     .steps .btn { width: var(--tap); padding: 0; font-size: 1.2rem; }
     .steps output { flex: 1; text-align: center; font: 900 1.3rem var(--mono); color: var(--text); }
     .hint { font-size: 0.76rem; color: var(--muted); margin: 8px 0 0; }
-    @media (max-width: 420px) {
-      .badge-100 { display: none; }
-      .pill-btn { padding: 6px 8px; font-size: 0.7rem; }
-    }
+    @media (max-width: 420px) { .badge-100 { display: none; } .pill-btn { padding: 6px 8px; font-size: 0.7rem; } }
     #scatterMap { display: block; width: 100%; height: 320px; border: 1px solid var(--border); border-radius: 12px; }
 
     .romer-readout {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
-      margin-bottom: 10px;
-      font-family: var(--mono);
-      font-size: 0.82rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; margin-bottom: 10px; font-family: var(--mono); font-size: 0.82rem;
     }
 
     #printArea { display: none; }
     @media print {
       @page { size: A4; margin: 12mm; }
-      html, body, body.night-red {
-        background: #fff !important;
-        color: #000 !important;
-        height: auto;
-        min-height: 0;
-        display: block;
-        overflow: visible;
-      }
+      html, body, body.night-red { background: #fff !important; color: #000 !important; height: auto; min-height: 0; display: block; overflow: visible; }
       body > *:not(#printArea) { display: none !important; }
       #printArea { display: block; }
       .print-page { break-after: page; }
@@ -577,7 +205,6 @@
   </style>
 </head>
 <body>
-  <!-- TOP HEADER -->
   <header class="topbar">
     <div class="brand">
       <div class="badge-100">100</div>
@@ -594,7 +221,6 @@
   </header>
 
   <main>
-    <!-- TAB 1: HERRINGBONE -->
     <section class="tab-panel active" id="tab-herringbone">
       <div class="card">
         <div class="card-header">
@@ -624,51 +250,20 @@
         </div>
         <form id="legForm" style="display:flex; flex-direction:column; gap:10px;">
           <div class="grid-3">
-            <label class="field">
-              Distance from previous
-              <input type="number" id="legDist" step="any" min="0" value="0.50" required />
-            </label>
-            <label class="field">
-              Unit
-              <select id="legUnit">
-                <option value="mi">Miles</option>
-                <option value="yd">Yards</option>
-              </select>
-            </label>
-            <label class="field">
-              Road / Colour
-              <select id="legRoad">
-                <option value="Yellow">Yellow</option>
-                <option value="White">White</option>
-                <option value="B-Road">B-Road</option>
-                <option value="A-Road">A-Road</option>
-              </select>
-            </label>
+            <label class="field">Distance from previous<input type="number" id="legDist" step="any" min="0" value="0.50" required /></label>
+            <label class="field">Unit<select id="legUnit"><option value="mi">Miles</option><option value="yd">Yards</option></select></label>
+            <label class="field">Road / Colour<select id="legRoad"><option value="Yellow">Yellow</option><option value="White">White</option><option value="B-Road">B-Road</option><option value="A-Road">A-Road</option></select></label>
           </div>
-          <label class="field">
-            What happens at the junction
-            <select id="legPreset"></select>
-          </label>
+          <label class="field">What happens at the junction<select id="legPreset"></select></label>
           <div class="grid-2">
             <div class="field" style="font-size:.72rem;font-weight:700;color:var(--muted)">ROADS PASSED ON LEFT
-              <div class="steps">
-                <button type="button" class="btn" data-step="L-1" aria-label="One fewer on left">−</button>
-                <output id="passL">0</output>
-                <button type="button" class="btn" data-step="L1" aria-label="One more on left">+</button>
-              </div>
+              <div class="steps"><button type="button" class="btn" data-step="L-1">−</button><output id="passL">0</output><button type="button" class="btn" data-step="L1">+</button></div>
             </div>
             <div class="field" style="font-size:.72rem;font-weight:700;color:var(--muted)">ROADS PASSED ON RIGHT
-              <div class="steps">
-                <button type="button" class="btn" data-step="R-1" aria-label="One fewer on right">−</button>
-                <output id="passR">0</output>
-                <button type="button" class="btn" data-step="R1" aria-label="One more on right">+</button>
-              </div>
+              <div class="steps"><button type="button" class="btn" data-step="R-1">−</button><output id="passR">0</output><button type="button" class="btn" data-step="R1">+</button></div>
             </div>
           </div>
-          <label class="field">
-            Short Note
-            <input type="text" id="legNote" placeholder="e.g. Cattle grid, TC1" maxlength="32" />
-          </label>
+          <label class="field">Short Note<input type="text" id="legNote" placeholder="e.g. Cattle grid, TC1" maxlength="32" /></label>
           <button type="submit" class="btn btn-yellow">+ Add Leg to Herringbone</button>
         </form>
       </div>
@@ -679,7 +274,6 @@
       </div>
     </section>
 
-    <!-- TAB 2: SCATTER -->
     <section class="tab-panel" id="tab-scatter">
       <div class="stats-row">
         <div class="stat-box"><div class="stat-val" id="scatterCollectedPts">0</div><div class="stat-lbl">Collected Pts</div></div>
@@ -696,7 +290,7 @@
           <button type="button" class="btn btn-sm" id="gpsWatchBtn">◉ Live GPS: Off</button>
         </div>
         <canvas id="scatterMap"></canvas>
-        <p class="hint">● collected (locked badge) &nbsp; ○ pending &nbsp; ✕ missed. Live GPS auto-collects within 40 yd while this tab is open. Romer points plot at exact SW intersection; 4-fig squares plot at centre.</p>
+        <p class="hint">● collected (locked badge) &nbsp; ○ pending &nbsp; ✕ missed. Live GPS auto-stamps and collects within 40 yd while this tab is open.</p>
       </div>
       <div class="card">
         <div class="card-header"><h2 class="card-title">Add Scatter Control</h2></div>
@@ -716,13 +310,9 @@
       </div>
     </section>
 
-    <!-- TAB 3: TIMING -->
     <section class="tab-panel" id="tab-wamc">
       <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">WAMC Control Checker</h2>
-          <span class="tag tag-y">2 per min early / 1 late</span>
-        </div>
+        <div class="card-header"><h2 class="card-title">WAMC Control Checker</h2><span class="tag tag-y">2 per min early / 1 late</span></div>
         <form id="wamcForm" style="display:flex; flex-direction:column; gap:10px;">
           <label class="field">Control Name / Code<input type="text" id="wamcControl" placeholder="e.g. TC2 Abergwesyn" maxlength="32" /></label>
           <div class="grid-2">
@@ -734,7 +324,6 @@
             <button type="submit" class="btn btn-yellow">Calculate Penalty</button>
           </div>
         </form>
-        <p class="hint">Times count to the preceding whole minute. Penalty-free lateness is not modelled. Check your event's regulations.</p>
         <div class="result-banner status-ontime" id="wamcResult" style="margin-top:12px;">
           <div class="result-status" id="wamcStatus">ON TIME</div>
           <div class="result-penalty" id="wamcPenalty">0 min</div>
@@ -743,15 +332,11 @@
         <button type="button" class="btn btn-green" id="logTimeCardBtn" style="width:100%; margin-top:10px;">+ Log to Time Card History</button>
       </div>
       <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">Time Card History</h2>
-          <button type="button" class="btn btn-sm btn-red" id="clearTimeCardBtn">Clear</button>
-        </div>
+        <div class="card-header"><h2 class="card-title">Time Card History</h2><button type="button" class="btn btn-sm btn-red" id="clearTimeCardBtn">Clear</button></div>
         <div class="list" id="timeCardList"></div>
       </div>
     </section>
 
-    <!-- TAB 4: ROUTES -->
     <section class="tab-panel" id="tab-routes">
       <div class="card">
         <div class="card-header"><h2 class="card-title">Routes</h2></div>
@@ -766,24 +351,14 @@
         <div class="card-header"><h2 class="card-title">JSON Backup &amp; Restore</h2></div>
         <div class="grid-2">
           <button type="button" class="btn btn-green" id="exportJsonBtn">↓ Export JSON</button>
-          <label class="btn" style="cursor:pointer;">
-            ↑ Import JSON
-            <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" />
-          </label>
+          <label class="btn" style="cursor:pointer;">↑ Import JSON<input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" /></label>
         </div>
-        <p style="font-size:0.76rem; color:var(--muted); margin:10px 0 0;">
-          Everything auto-saves on this device. Export a backup before clearing browser data.<br><br><b>Before an event:</b> read the regulations. Many ban phones or electronic navigation in the car.
-        </p>
       </div>
     </section>
 
-    <!-- TAB 5: PRACTISE -->
     <section class="tab-panel" id="tab-practise">
       <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">Practise</h2>
-          <span class="mono" id="pScore" style="font-size:.8rem">0 / 0</span>
-        </div>
+        <div class="card-header"><h2 class="card-title">Practise</h2><span class="mono" id="pScore" style="font-size:.8rem">0 / 0</span></div>
         <div class="grid-3" style="grid-template-columns:repeat(3,1fr)">
           <button type="button" class="btn btn-sm" data-drill="junction">Junctions</button>
           <button type="button" class="btn btn-sm" data-drill="grid">Romer drill</button>
@@ -792,10 +367,7 @@
       </div>
       <div class="card">
         <p id="pQuestion" style="margin:0 0 10px;font-weight:800;line-height:1.4"></p>
-        <div id="pRomerBar" class="romer-readout" style="display:none;">
-          <span id="pRomerPin">Romer pinhole: —</span>
-          <span id="pRomerAnchor" style="color:var(--muted)">Anchor: —</span>
-        </div>
+        <div id="pRomerBar" class="romer-readout" style="display:none;"><span id="pRomerPin">Romer pinhole: —</span><span id="pRomerAnchor" style="color:var(--muted)">Anchor: —</span></div>
         <canvas id="pCanvas" style="display:block;margin:0 auto 10px;touch-action:none"></canvas>
         <div id="pAnswers" style="display:flex;flex-direction:column;gap:8px"></div>
         <p id="pFeedback" role="status" aria-live="polite" style="min-height:1.4em;margin:10px 0;line-height:1.4"></p>
@@ -846,12 +418,10 @@ function cleanLeg(l) {
   };
   if (l.passL === undefined && l.passR === undefined) {
     const t = str(l.turn, 32, "Straight");
-    out.passL = t.includes("Right") ? 1 : 0;
-    out.passR = t.includes("Left") ? 1 : 0;
+    out.passL = t.includes("Right") ? 1 : 0; out.passR = t.includes("Left") ? 1 : 0;
     out.label = t; out.check = true;
   } else {
-    out.passL = Math.round(num(l.passL, 0, 4));
-    out.passR = Math.round(num(l.passR, 0, 4));
+    out.passL = Math.round(num(l.passL, 0, 4)); out.passR = Math.round(num(l.passR, 0, 4));
   }
   return out;
 }
@@ -868,8 +438,7 @@ function cleanScatter(s) {
 function score(due, actual) {
   const mins = t => { const p = t.split(":").map(Number); return p[0] * 60 + p[1]; };
   let d = mins(actual) - mins(due);
-  if (d > 720) d -= 1440;
-  if (d <= -720) d += 1440;
+  if (d > 720) d -= 1440; if (d <= -720) d += 1440;
   return { diff: d, status: d < 0 ? "EARLY" : d > 0 ? "LATE" : "ON TIME", penalty: d < 0 ? -d * 2 : d };
 }
 function cleanCard(c) {
@@ -1014,8 +583,7 @@ function drawHerringbone() {
     legs.forEach((l, i) => {
       const y = start - pos[i];
       ticks(c, l, x, y, [0, -1], [-1, 0], 36);
-      text(c, `#${i + 1}`, 10, y - 8, ink);
-      text(c, distText(l), 10, y + 8, ink);
+      text(c, `#${i + 1}`, 10, y - 8, ink); text(c, distText(l), 10, y + 8, ink);
       const room = Math.floor((W / 2 - 52) / 7.3);
       text(c, (l.note || "").slice(0, room), x + 46, y - 8, ink);
       text(c, ROAD_KEY[l.road] + (l.check ? " CHECK" : ""), x + 46, y + 8, muted);
@@ -1061,12 +629,11 @@ function renderLegs() {
       <div class="item-title"><span class="mono" style="color:var(--yellow)">#${i + 1}</span><span>${esc(l.label || "Junction")}</span>
       <span class="tag tag-w">${esc(l.road)}</span>${l.check ? '<span class="tag tag-b">Check ticks</span>' : ""}</div>
       <div class="item-meta">+${esc(distText(l))} (at ${run.toFixed(2)} mi) • pass L${l.passL} R${l.passR}${l.note ? " • " + esc(l.note) : ""}</div>
-      </div><button type="button" class="btn btn-sm" data-edit-leg="${l.id}" aria-label="Edit leg ${i + 1}">✎ Edit</button><button type="button" class="btn btn-sm btn-red" data-del-leg="${l.id}" aria-label="Delete leg ${i + 1}">✕</button></div>`;
+      </div><button type="button" class="btn btn-sm" data-edit-leg="${l.id}">✎ Edit</button><button type="button" class="btn btn-sm btn-red" data-del-leg="${l.id}">✕</button></div>`;
   }).join("") : empty("No legs added yet.");
   drawHerringbone();
 }
 
-/* ---------- OS & Rally Grid Parsing ---------- */
 const SHEET_100K = {
   "145": "SM", "146": "SN", "147": "SO", "160": "SR", "161": "SS", "162": "ST",
   "127": "SH", "128": "SJ", "134": "SH", "135": "SJ",
@@ -1098,18 +665,15 @@ function parseGrid(ref) {
   coordsStr = coordsStr.replace(/\s+[NESW]$/, "").trim();
   let ePart, nPart;
   const splitParts = coordsStr.split(/[\s,]+/).filter(Boolean);
-  if (splitParts.length === 2) {
-    [ePart, nPart] = splitParts;
-  } else if (splitParts.length === 1) {
+  if (splitParts.length === 2) { [ePart, nPart] = splitParts; }
+  else if (splitParts.length === 1) {
     const compact = splitParts[0];
     if (/[.½¼¾]/.test(compact) || compact.length < 4 || compact.length > 10 || compact.length % 2 !== 0) return null;
-    const half = compact.length / 2;
-    ePart = compact.slice(0, half); nPart = compact.slice(half);
+    const half = compact.length / 2; ePart = compact.slice(0, half); nPart = compact.slice(half);
   } else return null;
   const ep = parseCoordPart(ePart), np = parseCoordPart(nPart);
   if (!ep || !np || ep.digits !== np.digits) return null;
-  const half = ep.digits;
-  if (half < 2 || half > 5) return null;
+  const half = ep.digits; if (half < 2 || half > 5) return null;
   const size = Math.pow(10, 5 - half);
   const idx = ch => { const n = ch.charCodeAt(0) - 65; return n > 7 ? n - 1 : n; };
   const a = idx(prefix2[0]), b = idx(prefix2[1]);
@@ -1174,7 +738,7 @@ function renderScatter() {
   $("scatterFoundCount").textContent = `${got.length}/${items.length}`;
   $("scatterList").innerHTML = items.length ? items.map(s => {
     const g = parseGrid(s.grid);
-    let gps = "GPS: not stamped";
+    let gps = "GPS: waiting for live fix";
     if (s.gps) {
       gps = `GPS ±${s.gps.accYd} yd`;
       if (g) { const h = toOSGB(s.gps.lat, s.gps.lon); gps += `, ${Math.round(Math.hypot(h.e - g.e, h.n - g.n) * 1.09361)} yd from grid ref`; }
@@ -1187,7 +751,6 @@ function renderScatter() {
       <div class="item-meta">${esc(s.note || "No clue")} • ${gps}</div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
       ${statusBadge}
-      <button type="button" class="btn btn-sm" data-gps="${s.id}">GPS</button>
       <button type="button" class="btn btn-sm btn-red" data-del-sc="${s.id}" aria-label="Delete">✕</button></div></div>`;
   }).join("") : empty("No scatter controls logged.");
   drawMap();
@@ -1202,7 +765,7 @@ function renderTimeCards() {
     <div class="item-title"><span>${esc(c.control)}</span><span class="tag ${c.status === "ON TIME" ? "tag-a" : c.status === "EARLY" ? "tag-b" : "tag-y"}">${c.status}</span>
     <span class="mono" style="color:var(--yellow)">${c.penalty}m pen</span>${late ? '<span class="tag tag-b">Over 30 min: check OTL</span>' : ""}</div>
     <div class="item-meta">Due ${esc(c.due)} • Act ${esc(c.actual)}</div></div>
-    <button type="button" class="btn btn-sm btn-red" data-del-tc="${c.id}" aria-label="Delete">✕</button></div>`;
+    <button type="button" class="btn btn-sm btn-red" data-del-tc="${c.id}">✕</button></div>`;
   }).join("") : empty("No time checks logged.");
 }
 
@@ -1215,7 +778,7 @@ function renderRoutes() {
     <div class="item-title"><span>${esc(n)}</span>${on ? '<span class="tag tag-y">ACTIVE</span>' : ""}</div>
     <div class="item-meta">${r.legs.length} legs • ${r.scatter.length} scatter • ${r.timeCards.length} TC logs</div></div>
     <div style="display:flex;gap:6px">${on ? "" : `<button type="button" class="btn btn-sm btn-yellow" data-load="${esc(n)}">Load</button>`}
-    ${names.length > 1 ? `<button type="button" class="btn btn-sm btn-red" data-del-route="${esc(n)}" aria-label="Delete">✕</button>` : ""}</div></div>`;
+    ${names.length > 1 ? `<button type="button" class="btn btn-sm btn-red" data-del-route="${esc(n)}">✕</button>` : ""}</div></div>`;
   }).join("");
 }
 function renderAll() { route(); renderRoutes(); renderLegs(); renderScatter(); renderTimeCards(); }
@@ -1223,12 +786,9 @@ function renderAll() { route(); renderRoutes(); renderLegs(); renderScatter(); r
 /* ---------- Live GPS Watch (Scatter tab only, synced with top bar) ---------- */
 let watchId = null;
 let watchEnabled = false;
-function isScatterActive() {
-  return $("tab-scatter").classList.contains("active") && document.visibilityState === "visible";
-}
+function isScatterActive() { return $("tab-scatter").classList.contains("active") && document.visibilityState === "visible"; }
 function syncGpsTopBtn() {
-  const topBtn = $("gpsTopBtn");
-  if (!topBtn) return;
+  const topBtn = $("gpsTopBtn"); if (!topBtn) return;
   const active = watchId !== null;
   topBtn.textContent = active ? "⌖ GPS On" : watchEnabled ? "⌖ GPS Wait" : "⌖ GPS";
   topBtn.classList.toggle("active-green", active);
@@ -1242,78 +802,48 @@ function showWatchState(msg) {
   }
   syncGpsTopBtn();
 }
-function applyPositionToScatter(pos, opts) {
+function applyPositionToScatter(pos) {
   const r = route();
   const accYd = Math.round(pos.coords.accuracy * 1.09361);
   const gps = { lat: pos.coords.latitude, lon: pos.coords.longitude, accYd };
   const h = toOSGB(gps.lat, gps.lon);
   let autoCollectedCodes = [];
   let changed = false;
-  let targetDist = null;
 
   r.scatter.forEach(s => {
-    if (opts && opts.targetId && s.id !== opts.targetId) return;
-    s.gps = gps;
-    changed = true;
-    const g = parseGrid(s.grid);
-    if (!g) return;
+    s.gps = gps; changed = true;
+    const g = parseGrid(s.grid); if (!g) return;
     const distYd = Math.round(Math.hypot(h.e - g.e, h.n - g.n) * 1.09361);
-    if (opts && opts.targetId === s.id) targetDist = distYd;
     if (distYd <= AUTO_COLLECT_YD && s.status === "Pending") {
       s.status = "Collected";
       autoCollectedCodes.push(`${s.code} (${distYd} yd)`);
     }
   });
 
-  if (changed) {
-    save();
-    renderScatter();
-  }
+  if (changed) { save(); renderScatter(); }
   showWatchState(`GPS watch: ±${accYd} yd`);
-  if (autoCollectedCodes.length) {
-    toast(`Auto-collected: ${autoCollectedCodes.join(", ")}`);
-  } else if (opts && opts.notifyManual) {
-    if (targetDist !== null) toast(`GPS stamped (${targetDist} yd, ±${accYd} yd)`);
-    else toast(`GPS stamped (±${accYd} yd)`);
-  }
+  if (autoCollectedCodes.length) toast(`Auto-collected: ${autoCollectedCodes.join(", ")}`);
 }
 function startWatch() {
   if (watchId !== null) return;
-  if (!navigator.geolocation) {
-    watchEnabled = false;
-    showWatchState("GPS watch: unsupported");
-    toast("Geolocation not supported");
-    return;
-  }
+  if (!navigator.geolocation) { watchEnabled = false; showWatchState("GPS watch: unsupported"); toast("Geolocation not supported"); return; }
   showWatchState("GPS watch: acquiring…");
   watchId = navigator.geolocation.watchPosition(
-    pos => applyPositionToScatter(pos, { notifyManual: false }),
+    pos => applyPositionToScatter(pos),
     err => showWatchState("GPS watch: " + err.message),
     { enableHighAccuracy: true, maximumAge: 2000, timeout: 12000 }
   );
   showWatchState("GPS watch: active (40 yd)");
 }
 function stopWatch(keepEnabled) {
-  if (watchId !== null) {
-    navigator.geolocation.clearWatch(watchId);
-    watchId = null;
-  }
+  if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
   if (!keepEnabled) watchEnabled = false;
   showWatchState();
 }
-function syncWatchWithTab() {
-  if (watchEnabled && isScatterActive()) startWatch();
-  else stopWatch(true);
-}
+function syncWatchWithTab() { if (watchEnabled && isScatterActive()) startWatch(); else stopWatch(true); }
 function toggleLiveGps() {
-  if (watchEnabled) {
-    stopWatch(false);
-    toast("Live GPS watch off");
-  } else {
-    watchEnabled = true;
-    syncWatchWithTab();
-    if (!isScatterActive()) toast("Live GPS armed for Scatter tab");
-  }
+  if (watchEnabled) { stopWatch(false); toast("Live GPS watch off"); }
+  else { watchEnabled = true; syncWatchWithTab(); if (!isScatterActive()) toast("Live GPS armed for Scatter tab"); }
 }
 $("gpsWatchBtn").addEventListener("click", toggleLiveGps);
 $("gpsTopBtn").addEventListener("click", toggleLiveGps);
@@ -1332,14 +862,6 @@ document.querySelector("main").addEventListener("click", e => {
     if (!s || s.status === "Collected") return;
     s.status = s.status === "Pending" ? "Missed" : "Pending";
     save(); renderScatter();
-  } else if (d.gps) {
-    if (!navigator.geolocation) return toast("Geolocation not supported");
-    toast("Acquiring GPS fix…");
-    navigator.geolocation.getCurrentPosition(
-      pos => applyPositionToScatter(pos, { targetId: d.gps, notifyManual: true }),
-      err => toast("GPS error: " + err.message),
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
   }
 });
 
@@ -1358,18 +880,14 @@ const addBtn = $("legForm").querySelector('[type="submit"]');
 function stopEdit() { editing = null; addBtn.textContent = "+ Add Leg to Herringbone"; $("legNote").value = ""; }
 function startEdit(id) {
   const l = route().legs.find(x => x.id === id); if (!l) return;
-  editing = id;
-  $("legDist").value = l.dist; $("legUnit").value = l.unit; $("legRoad").value = l.road; $("legNote").value = l.note;
+  editing = id; $("legDist").value = l.dist; $("legUnit").value = l.unit; $("legRoad").value = l.road; $("legNote").value = l.note;
   const i = PRESETS.findIndex(p => p[0] === l.label && p[1] === l.passL && p[2] === l.passR);
-  $("legPreset").value = i < 0 ? "custom" : i;
-  pass.L = l.passL; pass.R = l.passR; showPass();
-  addBtn.textContent = "Save changes to leg";
-  $("legForm").scrollIntoView({ behavior: "smooth", block: "center" });
+  $("legPreset").value = i < 0 ? "custom" : i; pass.L = l.passL; pass.R = l.passR; showPass();
+  addBtn.textContent = "Save changes to leg"; $("legForm").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 $("legForm").addEventListener("submit", e => {
   e.preventDefault();
-  const dist = parseFloat($("legDist").value);
-  if (!(dist >= 0)) return toast("Enter a distance");
+  const dist = parseFloat($("legDist").value); if (!(dist >= 0)) return toast("Enter a distance");
   const p = PRESETS[$("legPreset").value];
   const leg = cleanLeg({ dist, unit: $("legUnit").value, road: $("legRoad").value, note: $("legNote").value.trim(), passL: pass.L, passR: pass.R, label: p ? p[0] : "Custom junction" });
   const at = route().legs.findIndex(x => x.id === editing);
@@ -1392,12 +910,8 @@ $("scatterForm").addEventListener("submit", e => {
 });
 
 function calc() {
-  const due = $("wamcDue").value, actual = $("wamcActual").value;
-  const banner = $("wamcResult");
-  if (!validTime(due) || !validTime(actual)) {
-    banner.className = "result-banner"; $("wamcStatus").textContent = "ENTER BOTH TIMES"; $("wamcPenalty").textContent = "–"; $("wamcDetail").textContent = "";
-    return null;
-  }
+  const due = $("wamcDue").value, actual = $("wamcActual").value, banner = $("wamcResult");
+  if (!validTime(due) || !validTime(actual)) { banner.className = "result-banner"; $("wamcStatus").textContent = "ENTER BOTH TIMES"; $("wamcPenalty").textContent = "–"; $("wamcDetail").textContent = ""; return null; }
   const r = score(due, actual), tone = { EARLY: ["early", "--red"], LATE: ["late", "--yellow"], "ON TIME": ["ontime", "--green"] }[r.status];
   banner.className = "result-banner status-" + tone[0];
   $("wamcStatus").textContent = r.status; $("wamcStatus").style.color = `var(${tone[1]})`;
@@ -1413,8 +927,7 @@ $("clearTimeCardBtn").addEventListener("click", () => { if (route().timeCards.le
 
 function freeName(base) { let n = base, i = 2; while (Object.prototype.hasOwnProperty.call(state.routes, n)) n = `${base.slice(0, 35)} (${i++})`; return n; }
 function addRoute(source, msg) {
-  const typed = cleanName($("newRouteName").value);
-  if (!typed) return toast("Enter a route name first");
+  const typed = cleanName($("newRouteName").value); if (!typed) return toast("Enter a route name first");
   const n = freeName(typed);
   change(`${msg} "${n}"`, () => { state.routes[n] = cleanRoute(source, n); state.activeRouteName = n; });
   $("newRouteName").value = "";
@@ -1423,10 +936,8 @@ $("newRouteBtn").addEventListener("click", () => addRoute({}, "Started"));
 $("copyRouteBtn").addEventListener("click", () => addRoute(JSON.parse(JSON.stringify(route())), "Copied to"));
 $("exportJsonBtn").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(route(), null, 2)], { type: "application/json" }));
-  const a = document.createElement("a");
-  a.href = url; a.download = `rodge100_${route().name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}.json`;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  const a = document.createElement("a"); a.href = url; a.download = `rodge100_${route().name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
 });
 $("importJsonInput").addEventListener("change", async e => {
   const file = e.target.files[0]; if (!file) return;
@@ -1461,15 +972,10 @@ document.addEventListener("visibilitychange", () => {
 document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll(".nav-btn").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === b.dataset.tab));
-  syncWatchWithTab();
-  drawHerringbone(); drawMap(); renderPractice(); window.scrollTo(0, 0);
+  syncWatchWithTab(); drawHerringbone(); drawMap(); renderPractice(); window.scrollTo(0, 0);
 }));
-window.addEventListener("resize", () => {
-  drawHerringbone(); drawMap();
-  if (drill === "junction" || drill === "grid") renderPractice();
-});
+window.addEventListener("resize", () => { drawHerringbone(); drawMap(); if (drill === "junction" || drill === "grid") renderPractice(); });
 
-/* ---------- practice drills with interactive 1:50k romer L-scale ---------- */
 const PATTERNS = [
   [0, 1, "T-junction turn left, or pass a side road on your right"],
   [1, 0, "T-junction turn right, or pass a side road on your left"],
@@ -1483,209 +989,67 @@ let drill = "junction", q = null, draggingRomer = false;
 const marks = { junction: [0, 0], grid: [0, 0], time: [0, 0] };
 
 function newQuestion() {
-  if (drill === "junction") {
-    let i; do { i = rnd(PATTERNS.length); } while (q && q.i === i);
-    q = { i, read: Math.random() < 0.5, l: 0, r: 0 };
-  } else if (drill === "grid") {
-    const e0 = 60 + rnd(30), n0 = 40 + rnd(40);
-    const eT = rnd(10), nT = rnd(10); // tenths (0..9) inside square [e0, n0]
-    q = { e0, n0, eT, nT, pickE: 5, pickN: 5, touched: false };
-  } else {
-    const due = Math.random() < 0.25 ? (Math.random() < 0.5 ? 1439 : 1) : 1200 + rnd(230);
-    const offset = [0, 0, 1, 2, 3, 5, -1, -2, -3][rnd(9)];
-    const act = (due + offset + 1440) % 1440;
-    const hm = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
-    q = { due: hm(due), actual: hm(act) + ":" + pad(rnd(60)) };
-  }
-  q.done = false;
-  $("pFeedback").textContent = "";
-  renderPractice();
+  if (drill === "junction") { let i; do { i = rnd(PATTERNS.length); } while (q && q.i === i); q = { i, read: Math.random() < 0.5, l: 0, r: 0 }; }
+  else if (drill === "grid") { const e0 = 60 + rnd(30), n0 = 40 + rnd(40); q = { e0, n0, eT: rnd(10), nT: rnd(10), pickE: 5, pickN: 5, touched: false }; }
+  else { const due = Math.random() < 0.25 ? (Math.random() < 0.5 ? 1439 : 1) : 1200 + rnd(230); const offset = [0, 0, 1, 2, 3, 5, -1, -2, -3][rnd(9)]; const act = (due + offset + 1440) % 1440; const hm = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60); q = { due: hm(due), actual: hm(act) + ":" + pad(rnd(60)) }; }
+  q.done = false; $("pFeedback").textContent = ""; renderPractice();
 }
-function mark(ok, why) {
-  q.done = true; marks[drill][1]++; if (ok) marks[drill][0]++;
-  $("pFeedback").textContent = (ok ? "✓ Correct. " : "✕ Not quite. ") + why;
-  renderPractice();
-}
+function mark(ok, why) { q.done = true; marks[drill][1]++; if (ok) marks[drill][0]++; $("pFeedback").textContent = (ok ? "✓ Correct. " : "✕ Not quite. ") + why; renderPractice(); }
 function renderPractice() {
   if (!q) return;
   const box = $("pAnswers"), canvas = $("pCanvas"), romerBar = $("pRomerBar");
   document.querySelectorAll("[data-drill]").forEach(b => b.classList.toggle("btn-active", b.dataset.drill === drill));
   $("pScore").textContent = `${marks[drill][0]} / ${marks[drill][1]}`;
   const width = canvas.parentElement.clientWidth - 24;
-  canvas.style.display = drill === "time" ? "none" : "block";
-  romerBar.style.display = drill === "grid" ? "flex" : "none";
-  box.innerHTML = "";
-  const button = (label, cls, fn) => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "btn " + cls; b.textContent = label;
-    b.disabled = q.done; b.onclick = fn; box.appendChild(b); return b;
-  };
+  canvas.style.display = drill === "time" ? "none" : "block"; romerBar.style.display = drill === "grid" ? "flex" : "none"; box.innerHTML = "";
+  const button = (label, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn " + cls; b.textContent = label; b.disabled = q.done; b.onclick = fn; box.appendChild(b); return b; };
   if (drill === "junction") {
     const [L, R, desc] = PATTERNS[q.i];
     $("pQuestion").textContent = q.read ? "You are travelling up the page. What does this herringbone junction tell you?" : `${desc}. Which ticks do you draw?`;
-    if (width > 0) {
-      const c = fit(canvas, width, 170), x = width / 2;
-      line(c, x, 160, x, 10, css("--yellow"), 5);
-      const l = q.read || q.done ? L : q.l, r = q.read || q.done ? R : q.r;
-      ticks(c, { road: "Yellow", passL: l, passR: r }, x, 85, [0, -1], [-1, 0], 48);
-      text(c, "↑ travel", x + 14, 150, css("--muted"));
-    }
+    if (width > 0) { const c = fit(canvas, width, 170), x = width / 2; line(c, x, 160, x, 10, css("--yellow"), 5); ticks(c, { road: "Yellow", passL: q.read || q.done ? L : q.l, passR: q.read || q.done ? R : q.r }, x, 85, [0, -1], [-1, 0], 48); text(c, "↑ travel", x + 14, 150, css("--muted")); }
     const why = `${L} road(s) passed on the left, ${R} on the right: ${desc.toLowerCase()}.`;
     if (q.read) PATTERNS.forEach((p, i) => button(p[2], "", () => mark(i === q.i, why)));
-    else {
-      const row = document.createElement("div"); row.className = "grid-2"; box.appendChild(row);
-      ["l", "r"].forEach(side => {
-        const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.disabled = q.done;
-        b.textContent = `${side === "l" ? "Left" : "Right"} ticks: ${q[side]}`;
-        b.onclick = () => { q[side] = (q[side] + 1) % 3; renderPractice(); }; row.appendChild(b);
-      });
-      button("Check", "btn-green", () => mark(q.l === L && q.r === R, why));
-    }
+    else { const row = document.createElement("div"); row.className = "grid-2"; box.appendChild(row); ["l", "r"].forEach(side => { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.disabled = q.done; b.textContent = `${side === "l" ? "Left" : "Right"} ticks: ${q[side]}`; b.onclick = () => { q[side] = (q[side] + 1) % 3; renderPractice(); }; row.appendChild(b); }); button("Check", "btn-green", () => mark(q.l === L && q.r === R, why)); }
   } else if (drill === "grid") {
     const targetRef = `${q.e0}${q.eT} ${q.n0}${q.nT}`;
     $("pQuestion").textContent = `Drag, tap, or nudge the romer pinhole to plot ${targetRef} from SW corner (${q.e0}, ${q.n0}), then press Check.`;
     $("pRomerAnchor").textContent = `Anchor: (${q.e0}, ${q.n0})`;
-
-    const size = Math.min(width, 360), padL = 34, padB = 30, padT = 16, padR = 14;
-    const sq = size - padL - padR;
-    const cell = sq / 10;
-    const c = size > 0 ? fit(canvas, size, size) : null;
-    const X = t => padL + t * cell;
-    const Y = t => padT + sq - t * cell;
-
+    const size = Math.min(width, 360), padL = 34, padT = 16, padR = 14, sq = size - padL - padR, cell = sq / 10;
+    const c = size > 0 ? fit(canvas, size, size) : null, X = t => padL + t * cell, Y = t => padT + sq - t * cell;
     const drawRomer = () => {
       if (!c) return;
-      const pickRef = `${q.e0}${q.pickE} ${q.n0}${q.pickN}`;
-      $("pRomerPin").textContent = `Romer pinhole: ${pickRef}`;
-      c.clearRect(0, 0, size, size);
-
-      c.fillStyle = css("--surface-2");
-      c.fillRect(padL, padT, sq, sq);
-      for (let i = 0; i <= 10; i++) {
-        const major = i === 0 || i === 10;
-        const col = css(major ? "--text" : "--border");
-        line(c, X(i), Y(0), X(i), Y(10), col, major ? 2 : 1);
-        line(c, X(0), Y(i), X(10), Y(i), col, major ? 2 : 1);
-      }
-      text(c, String(q.e0), X(0), padT + sq + 16, css("--yellow"), "center", 12);
-      text(c, String(q.e0 + 1), X(10), padT + sq + 16, css("--muted"), "center", 12);
-      text(c, String(q.n0), padL - 18, Y(0), css("--yellow"), "center", 12);
-      text(c, String(q.n0 + 1), padL - 18, Y(10), css("--muted"), "center", 12);
-
-      const px = X(q.pickE), py = Y(q.pickN);
-      const romerCol = q.done ? (q.pickE === q.eT && q.pickN === q.nT ? css("--green") : css("--red")) : css("--blue");
-
-      // Horizontal romer arm (eastings)
-      line(c, X(0), Y(0), px, Y(0), romerCol, 3);
-      for (let i = 1; i <= q.pickE; i++) {
-        line(c, X(i), Y(0), X(i), Y(0) - 8, romerCol, 1.8);
-        text(c, String(i), X(i), Y(0) - 14, romerCol, "center", 9);
-      }
-      // Vertical romer arm (northings)
-      line(c, X(0), Y(0), X(0), py, romerCol, 3);
-      for (let j = 1; j <= q.pickN; j++) {
-        line(c, X(0), Y(j), X(0) + 8, Y(j), romerCol, 1.8);
-        text(c, String(j), X(0) + 14, Y(j), romerCol, "middle", 9);
-      }
-      line(c, px, Y(0), px, py, romerCol, 1.2, [3, 3]);
-      line(c, X(0), py, px, py, romerCol, 1.2, [3, 3]);
-
+      $("pRomerPin").textContent = `Romer pinhole: ${q.e0}${q.pickE} ${q.n0}${q.pickN}`;
+      c.clearRect(0, 0, size, size); c.fillStyle = css("--surface-2"); c.fillRect(padL, padT, sq, sq);
+      for (let i = 0; i <= 10; i++) { const major = i === 0 || i === 10, col = css(major ? "--text" : "--border"); line(c, X(i), Y(0), X(i), Y(10), col, major ? 2 : 1); line(c, X(0), Y(i), X(10), Y(i), col, major ? 2 : 1); }
+      text(c, String(q.e0), X(0), padT + sq + 16, css("--yellow"), "center", 12); text(c, String(q.e0 + 1), X(10), padT + sq + 16, css("--muted"), "center", 12);
+      text(c, String(q.n0), padL - 18, Y(0), css("--yellow"), "center", 12); text(c, String(q.n0 + 1), padL - 18, Y(10), css("--muted"), "center", 12);
+      const px = X(q.pickE), py = Y(q.pickN), romerCol = q.done ? (q.pickE === q.eT && q.pickN === q.nT ? css("--green") : css("--red")) : css("--blue");
+      line(c, X(0), Y(0), px, Y(0), romerCol, 3); line(c, X(0), Y(0), X(0), py, romerCol, 3);
       c.beginPath(); c.arc(px, py, 7, 0, 7); c.strokeStyle = romerCol; c.lineWidth = 2.5; c.stroke();
-      c.beginPath(); c.arc(px, py, 2.5, 0, 7); c.fillStyle = romerCol; c.fill();
-
-      if (q.done) {
-        const tx = X(q.eT), ty = Y(q.nT);
-        c.beginPath(); c.arc(tx, ty, 9, 0, 7); c.strokeStyle = css("--green"); c.lineWidth = 3; c.stroke();
-      }
+      if (q.done) { c.beginPath(); c.arc(X(q.eT), Y(q.nT), 9, 0, 7); c.strokeStyle = css("--green"); c.lineWidth = 3; c.stroke(); }
     };
-
     const updatePickFromClient = (clientX, clientY) => {
       if (drill !== "grid" || q.done) return;
       const rect = canvas.getBoundingClientRect();
-      const eT = Math.min(9, Math.max(0, Math.round((clientX - rect.left - padL) / cell)));
-      const nT = Math.min(9, Math.max(0, Math.round((rect.top + padT + sq - clientY) / cell)));
-      if (eT !== q.pickE || nT !== q.pickN || !q.touched) {
-        q.pickE = eT; q.pickN = nT; q.touched = true;
-        drawRomer();
-        const eOut = $("romerEOut"), nOut = $("romerNOut");
-        if (eOut) eOut.textContent = `${q.e0}${q.pickE}`;
-        if (nOut) nOut.textContent = `${q.n0}${q.pickN}`;
-      }
+      q.pickE = Math.min(9, Math.max(0, Math.round((clientX - rect.left - padL) / cell)));
+      q.pickN = Math.min(9, Math.max(0, Math.round((rect.top + padT + sq - clientY) / cell)));
+      q.touched = true; drawRomer();
     };
-
     canvas.onpointerdown = e => { draggingRomer = true; canvas.setPointerCapture(e.pointerId); updatePickFromClient(e.clientX, e.clientY); };
     canvas.onpointermove = e => { if (draggingRomer) updatePickFromClient(e.clientX, e.clientY); };
     canvas.onpointerup = canvas.onpointercancel = () => { draggingRomer = false; };
     drawRomer();
-
-    // Precision − / + nudge steppers
-    const nudgeRow = document.createElement("div");
-    nudgeRow.className = "grid-2";
-    const mkStepper = (label, outId, getVal, deltaFn) => {
-      const wrap = document.createElement("div");
-      wrap.className = "field";
-      wrap.style.cssText = "font-size:.72rem;font-weight:700;color:var(--muted)";
-      wrap.textContent = label;
-      const steps = document.createElement("div");
-      steps.className = "steps";
-      const minus = document.createElement("button");
-      minus.type = "button"; minus.className = "btn"; minus.textContent = "−"; minus.disabled = q.done;
-      const out = document.createElement("output");
-      out.id = outId; out.textContent = getVal();
-      const plus = document.createElement("button");
-      plus.type = "button"; plus.className = "btn"; plus.textContent = "+"; plus.disabled = q.done;
-      const apply = d => { deltaFn(d); q.touched = true; out.textContent = getVal(); drawRomer(); };
-      minus.onclick = () => apply(-1);
-      plus.onclick = () => apply(1);
-      steps.append(minus, out, plus);
-      wrap.appendChild(steps);
-      return wrap;
-    };
-    nudgeRow.append(
-      mkStepper("EASTING", "romerEOut", () => `${q.e0}${q.pickE}`, d => q.pickE = Math.min(9, Math.max(0, q.pickE + d))),
-      mkStepper("NORTHING", "romerNOut", () => `${q.n0}${q.pickN}`, d => q.pickN = Math.min(9, Math.max(0, q.pickN + d)))
-    );
-    box.appendChild(nudgeRow);
-
-    button("Check", "btn-green", () => {
-      if (!q.touched) { $("pFeedback").textContent = "Move or nudge the romer pinhole first."; return; }
-      const ok = q.pickE === q.eT && q.pickN === q.nT;
-      mark(ok, `Eastings along from ${q.e0} to ${q.e0}${q.eT}, northings up from ${q.n0} to ${q.n0}${q.nT}. Exact pinhole is ${targetRef}.`);
-    });
+    button("Check", "btn-green", () => { if (!q.touched) { $("pFeedback").textContent = "Move the romer pinhole first."; return; } mark(q.pickE === q.eT && q.pickN === q.nT, `Exact pinhole is ${targetRef}.`); });
   } else {
     $("pQuestion").textContent = `Due ${q.due}. You hand in your time card at ${q.actual}. How many minutes of penalty?`;
-    const steps = document.createElement("div");
-    steps.className = "steps";
-    const minus = document.createElement("button");
-    minus.type = "button"; minus.className = "btn"; minus.textContent = "−"; minus.disabled = q.done;
-    const input = document.createElement("input");
-    input.type = "number"; input.min = "0"; input.inputMode = "numeric"; input.id = "pTime";
-    input.setAttribute("aria-label", "Penalty in minutes");
-    input.disabled = q.done;
-    if (q.done) input.value = q.given;
-    const plus = document.createElement("button");
-    plus.type = "button"; plus.className = "btn"; plus.textContent = "+"; plus.disabled = q.done;
-    const nudge = d => {
-      const cur = input.value === "" ? 0 : Number(input.value);
-      input.value = String(Math.max(0, (Number.isFinite(cur) ? cur : 0) + d));
-    };
-    minus.onclick = () => nudge(-1);
-    plus.onclick = () => nudge(1);
-    steps.append(minus, input, plus);
-    box.appendChild(steps);
-
-    const check = () => {
-      if (input.value === "") { $("pFeedback").textContent = "Enter or nudge a penalty first."; return; }
-      const r = score(q.due, q.actual); q.given = Number(input.value);
-      mark(q.given === r.penalty, `${q.actual} counts as ${q.actual.slice(0, 5)}: ` + (r.diff === 0 ? "on time." : `${Math.abs(r.diff)} min ${r.status.toLowerCase()}${r.diff < 0 ? " × 2" : ""} = ${r.penalty}.`));
-    };
-    input.onkeydown = e => { if (e.key === "Enter" && !q.done) check(); };
+    const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.inputMode = "numeric"; input.id = "pTime"; input.disabled = q.done; if (q.done) input.value = q.given; box.appendChild(input);
+    const check = () => { if (input.value === "") { $("pFeedback").textContent = "Enter a penalty first."; return; } const r = score(q.due, q.actual); q.given = Number(input.value); mark(q.given === r.penalty, `${q.actual} counts as ${q.actual.slice(0, 5)} = ${r.penalty} min.`); };
     button("Check", "btn-green", check);
   }
 }
 document.querySelectorAll("[data-drill]").forEach(b => b.addEventListener("click", () => { drill = b.dataset.drill; newQuestion(); }));
 $("pNext").addEventListener("click", newQuestion);
 
-/* ---------- printable herringbone ---------- */
 function buildPrint() {
   const legs = route().legs, notes = $("printNotes").checked, PER = 10, ROW = 84, pages = Math.ceil(legs.length / PER);
   const t = (x, y, v, anchor = "start", size = 14, weight = 700) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}">${esc(v)}</text>`;
@@ -1694,27 +1058,12 @@ function buildPrint() {
   for (let p = 0; p < pages; p++) {
     const chunk = legs.slice(p * PER, (p + 1) * PER), H = PER * ROW + 40, x = 300, base = H - 20;
     let g = ln(x, base, x, base - chunk.length * ROW, 5) + `<circle cx="${x}" cy="${base}" r="7"/>`;
-    chunk.forEach((l, i) => {
-      run += miles(l);
-      const y = base - (i + 0.6) * ROW;
-      [[l.passL, -1], [l.passR, 1]].forEach(([n, side]) => {
-        for (let k = 0; k < n; k++) { const ty = y + (k - (n - 1) / 2) * 11; g += ln(x, ty, x + side * 52, ty, 4); }
-      });
-      g += `<circle cx="${x}" cy="${y}" r="6"/>`;
-      g += t(10, y + 5, p * PER + i + 1, "start", 20, 900);
-      g += t(215, y - 4, `${run.toFixed(2)} mi`, "end", 17, 900) + t(215, y + 15, `+${distText(l)}`, "end", 13, 400);
-      g += t(372, y - 4, notes ? l.note : "") + t(372, y + 15, l.road, "start", 13, 400);
-    });
-    html += `<section class="print-page"><h1>${esc(state.activeRouteName)}</h1>
-      <p>Read from the bottom up. Ticks are roads you pass. Total ${total(legs).toFixed(2)} mi. Page ${p + 1} of ${pages}.</p>
-      <svg viewBox="0 0 620 ${H}" font-family="sans-serif" fill="#000">${g}</svg></section>`;
+    chunk.forEach((l, i) => { run += miles(l); const y = base - (i + 0.6) * ROW; g += `<circle cx="${x}" cy="${y}" r="6"/>` + t(10, y + 5, p * PER + i + 1, "start", 20, 900) + t(372, y - 4, notes ? l.note : ""); });
+    html += `<section class="print-page"><h1>${esc(state.activeRouteName)}</h1><svg viewBox="0 0 620 ${H}" font-family="sans-serif" fill="#000">${g}</svg></section>`;
   }
   $("printArea").innerHTML = html;
 }
-$("printBtn").addEventListener("click", () => {
-  if (!route().legs.length) return toast("Add some legs first");
-  buildPrint(); window.print();
-});
+$("printBtn").addEventListener("click", () => { if (!route().legs.length) return toast("Add some legs first"); buildPrint(); window.print(); });
 window.addEventListener("beforeprint", buildPrint);
 
 window.__test = { parseGrid, toOSGB, score, quiz: () => ({ drill, q }) };
