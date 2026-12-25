@@ -208,7 +208,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="badge-100">100</div>
-      <div>
+      <div style="min-width:0">
         <div class="brand-title">Plot-and-Bash Mapper</div>
         <div class="brand-sub" id="activeRouteLabel">Tregaron–Abergwesyn Demo</div>
       </div>
@@ -257,10 +257,10 @@
           <label class="field">What happens at the junction<select id="legPreset"></select></label>
           <div class="grid-2">
             <div class="field" style="font-size:.72rem;font-weight:700;color:var(--muted)">ROADS PASSED ON LEFT
-              <div class="steps"><button type="button" class="btn" data-step="L-1">−</button><output id="passL">0</output><button type="button" class="btn" data-step="L1">+</button></div>
+              <div class="steps"><button type="button" class="btn" data-step="L-1" aria-label="One fewer on left">−</button><output id="passL">0</output><button type="button" class="btn" data-step="L1" aria-label="One more on left">+</button></div>
             </div>
             <div class="field" style="font-size:.72rem;font-weight:700;color:var(--muted)">ROADS PASSED ON RIGHT
-              <div class="steps"><button type="button" class="btn" data-step="R-1">−</button><output id="passR">0</output><button type="button" class="btn" data-step="R1">+</button></div>
+              <div class="steps"><button type="button" class="btn" data-step="R-1" aria-label="One fewer on right">−</button><output id="passR">0</output><button type="button" class="btn" data-step="R1" aria-label="One more on right">+</button></div>
             </div>
           </div>
           <label class="field">Short Note<input type="text" id="legNote" placeholder="e.g. Cattle grid, TC1" maxlength="32" /></label>
@@ -324,6 +324,7 @@
             <button type="submit" class="btn btn-yellow">Calculate Penalty</button>
           </div>
         </form>
+        <p class="hint">Times count to the preceding whole minute. Penalty-free lateness is not modelled. Check your event's regulations.</p>
         <div class="result-banner status-ontime" id="wamcResult" style="margin-top:12px;">
           <div class="result-status" id="wamcStatus">ON TIME</div>
           <div class="result-penalty" id="wamcPenalty">0 min</div>
@@ -353,6 +354,9 @@
           <button type="button" class="btn btn-green" id="exportJsonBtn">↓ Export JSON</button>
           <label class="btn" style="cursor:pointer;">↑ Import JSON<input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" /></label>
         </div>
+        <p style="font-size:0.76rem; color:var(--muted); margin:10px 0 0;">
+          Everything auto-saves on this device. Export a backup before clearing browser data.<br><br><b>Before an event:</b> read the regulations. Many ban phones or electronic navigation in the car.
+        </p>
       </div>
     </section>
 
@@ -629,7 +633,7 @@ function renderLegs() {
       <div class="item-title"><span class="mono" style="color:var(--yellow)">#${i + 1}</span><span>${esc(l.label || "Junction")}</span>
       <span class="tag tag-w">${esc(l.road)}</span>${l.check ? '<span class="tag tag-b">Check ticks</span>' : ""}</div>
       <div class="item-meta">+${esc(distText(l))} (at ${run.toFixed(2)} mi) • pass L${l.passL} R${l.passR}${l.note ? " • " + esc(l.note) : ""}</div>
-      </div><button type="button" class="btn btn-sm" data-edit-leg="${l.id}">✎ Edit</button><button type="button" class="btn btn-sm btn-red" data-del-leg="${l.id}">✕</button></div>`;
+      </div><button type="button" class="btn btn-sm" data-edit-leg="${l.id}">✎ Edit</button><button type="button" class="btn btn-sm btn-red" data-del-leg="${l.id}" aria-label="Delete leg ${i + 1}">✕</button></div>`;
   }).join("") : empty("No legs added yet.");
   drawHerringbone();
 }
@@ -765,7 +769,7 @@ function renderTimeCards() {
     <div class="item-title"><span>${esc(c.control)}</span><span class="tag ${c.status === "ON TIME" ? "tag-a" : c.status === "EARLY" ? "tag-b" : "tag-y"}">${c.status}</span>
     <span class="mono" style="color:var(--yellow)">${c.penalty}m pen</span>${late ? '<span class="tag tag-b">Over 30 min: check OTL</span>' : ""}</div>
     <div class="item-meta">Due ${esc(c.due)} • Act ${esc(c.actual)}</div></div>
-    <button type="button" class="btn btn-sm btn-red" data-del-tc="${c.id}">✕</button></div>`;
+    <button type="button" class="btn btn-sm btn-red" data-del-tc="${c.id}" aria-label="Delete">✕</button></div>`;
   }).join("") : empty("No time checks logged.");
 }
 
@@ -778,7 +782,7 @@ function renderRoutes() {
     <div class="item-title"><span>${esc(n)}</span>${on ? '<span class="tag tag-y">ACTIVE</span>' : ""}</div>
     <div class="item-meta">${r.legs.length} legs • ${r.scatter.length} scatter • ${r.timeCards.length} TC logs</div></div>
     <div style="display:flex;gap:6px">${on ? "" : `<button type="button" class="btn btn-sm btn-yellow" data-load="${esc(n)}">Load</button>`}
-    ${names.length > 1 ? `<button type="button" class="btn btn-sm btn-red" data-del-route="${esc(n)}">✕</button>` : ""}</div></div>`;
+    ${names.length > 1 ? `<button type="button" class="btn btn-sm btn-red" data-del-route="${esc(n)}" aria-label="Delete">✕</button>` : ""}</div></div>`;
   }).join("");
 }
 function renderAll() { route(); renderRoutes(); renderLegs(); renderScatter(); renderTimeCards(); }
@@ -976,6 +980,7 @@ document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", (
 }));
 window.addEventListener("resize", () => { drawHerringbone(); drawMap(); if (drill === "junction" || drill === "grid") renderPractice(); });
 
+/* ---------- practice drills with full Romer L-scale & steppers ---------- */
 const PATTERNS = [
   [0, 1, "T-junction turn left, or pass a side road on your right"],
   [1, 0, "T-junction turn right, or pass a side road on your left"],
@@ -1024,26 +1029,72 @@ function renderPractice() {
       text(c, String(q.e0), X(0), padT + sq + 16, css("--yellow"), "center", 12); text(c, String(q.e0 + 1), X(10), padT + sq + 16, css("--muted"), "center", 12);
       text(c, String(q.n0), padL - 18, Y(0), css("--yellow"), "center", 12); text(c, String(q.n0 + 1), padL - 18, Y(10), css("--muted"), "center", 12);
       const px = X(q.pickE), py = Y(q.pickN), romerCol = q.done ? (q.pickE === q.eT && q.pickN === q.nT ? css("--green") : css("--red")) : css("--blue");
-      line(c, X(0), Y(0), px, Y(0), romerCol, 3); line(c, X(0), Y(0), X(0), py, romerCol, 3);
+      line(c, X(0), Y(0), px, Y(0), romerCol, 3);
+      for (let i = 1; i <= q.pickE; i++) { line(c, X(i), Y(0), X(i), Y(0) - 8, romerCol, 1.8); text(c, String(i), X(i), Y(0) - 14, romerCol, "center", 9); }
+      line(c, X(0), Y(0), X(0), py, romerCol, 3);
+      for (let j = 1; j <= q.pickN; j++) { line(c, X(0), Y(j), X(0) + 8, Y(j), romerCol, 1.8); text(c, String(j), X(0) + 14, Y(j), romerCol, "middle", 9); }
+      line(c, px, Y(0), px, py, romerCol, 1.2, [3, 3]);
+      line(c, X(0), py, px, py, romerCol, 1.2, [3, 3]);
       c.beginPath(); c.arc(px, py, 7, 0, 7); c.strokeStyle = romerCol; c.lineWidth = 2.5; c.stroke();
+      c.beginPath(); c.arc(px, py, 2.5, 0, 7); c.fillStyle = romerCol; c.fill();
       if (q.done) { c.beginPath(); c.arc(X(q.eT), Y(q.nT), 9, 0, 7); c.strokeStyle = css("--green"); c.lineWidth = 3; c.stroke(); }
     };
     const updatePickFromClient = (clientX, clientY) => {
       if (drill !== "grid" || q.done) return;
       const rect = canvas.getBoundingClientRect();
-      q.pickE = Math.min(9, Math.max(0, Math.round((clientX - rect.left - padL) / cell)));
-      q.pickN = Math.min(9, Math.max(0, Math.round((rect.top + padT + sq - clientY) / cell)));
-      q.touched = true; drawRomer();
+      const eT = Math.min(9, Math.max(0, Math.round((clientX - rect.left - padL) / cell)));
+      const nT = Math.min(9, Math.max(0, Math.round((rect.top + padT + sq - clientY) / cell)));
+      if (eT !== q.pickE || nT !== q.pickN || !q.touched) {
+        q.pickE = eT; q.pickN = nT; q.touched = true;
+        drawRomer();
+        const eOut = $("romerEOut"), nOut = $("romerNOut");
+        if (eOut) eOut.textContent = `${q.e0}${q.pickE}`;
+        if (nOut) nOut.textContent = `${q.n0}${q.pickN}`;
+      }
     };
     canvas.onpointerdown = e => { draggingRomer = true; canvas.setPointerCapture(e.pointerId); updatePickFromClient(e.clientX, e.clientY); };
     canvas.onpointermove = e => { if (draggingRomer) updatePickFromClient(e.clientX, e.clientY); };
     canvas.onpointerup = canvas.onpointercancel = () => { draggingRomer = false; };
     drawRomer();
-    button("Check", "btn-green", () => { if (!q.touched) { $("pFeedback").textContent = "Move the romer pinhole first."; return; } mark(q.pickE === q.eT && q.pickN === q.nT, `Exact pinhole is ${targetRef}.`); });
+
+    const nudgeRow = document.createElement("div"); nudgeRow.className = "grid-2";
+    const mkStepper = (label, outId, getVal, deltaFn) => {
+      const wrap = document.createElement("div"); wrap.className = "field"; wrap.style.cssText = "font-size:.72rem;font-weight:700;color:var(--muted)"; wrap.textContent = label;
+      const steps = document.createElement("div"); steps.className = "steps";
+      const minus = document.createElement("button"); minus.type = "button"; minus.className = "btn"; minus.textContent = "−"; minus.disabled = q.done;
+      const out = document.createElement("output"); out.id = outId; out.textContent = getVal();
+      const plus = document.createElement("button"); plus.type = "button"; plus.className = "btn"; plus.textContent = "+"; plus.disabled = q.done;
+      const apply = d => { deltaFn(d); q.touched = true; out.textContent = getVal(); drawRomer(); };
+      minus.onclick = () => apply(-1); plus.onclick = () => apply(1);
+      steps.append(minus, out, plus); wrap.appendChild(steps); return wrap;
+    };
+    nudgeRow.append(
+      mkStepper("EASTING", "romerEOut", () => `${q.e0}${q.pickE}`, d => q.pickE = Math.min(9, Math.max(0, q.pickE + d))),
+      mkStepper("NORTHING", "romerNOut", () => `${q.n0}${q.pickN}`, d => q.pickN = Math.min(9, Math.max(0, q.pickN + d)))
+    );
+    box.appendChild(nudgeRow);
+
+    button("Check", "btn-green", () => {
+      if (!q.touched) { $("pFeedback").textContent = "Move or nudge the romer pinhole first."; return; }
+      const ok = q.pickE === q.eT && q.pickN === q.nT;
+      mark(ok, `Eastings along from ${q.e0} to ${q.e0}${q.eT}, northings up from ${q.n0} to ${q.n0}${q.nT}. Exact pinhole is ${targetRef}.`);
+    });
   } else {
     $("pQuestion").textContent = `Due ${q.due}. You hand in your time card at ${q.actual}. How many minutes of penalty?`;
-    const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.inputMode = "numeric"; input.id = "pTime"; input.disabled = q.done; if (q.done) input.value = q.given; box.appendChild(input);
-    const check = () => { if (input.value === "") { $("pFeedback").textContent = "Enter a penalty first."; return; } const r = score(q.due, q.actual); q.given = Number(input.value); mark(q.given === r.penalty, `${q.actual} counts as ${q.actual.slice(0, 5)} = ${r.penalty} min.`); };
+    const steps = document.createElement("div"); steps.className = "steps";
+    const minus = document.createElement("button"); minus.type = "button"; minus.className = "btn"; minus.textContent = "−"; minus.disabled = q.done;
+    const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.inputMode = "numeric"; input.id = "pTime";
+    input.setAttribute("aria-label", "Penalty in minutes"); input.disabled = q.done; if (q.done) input.value = q.given;
+    const plus = document.createElement("button"); plus.type = "button"; plus.className = "btn"; plus.textContent = "+"; plus.disabled = q.done;
+    const nudge = d => { const cur = input.value === "" ? 0 : Number(input.value); input.value = String(Math.max(0, (Number.isFinite(cur) ? cur : 0) + d)); };
+    minus.onclick = () => nudge(-1); plus.onclick = () => nudge(1);
+    steps.append(minus, input, plus); box.appendChild(steps);
+    const check = () => {
+      if (input.value === "") { $("pFeedback").textContent = "Enter or nudge a penalty first."; return; }
+      const r = score(q.due, q.actual); q.given = Number(input.value);
+      mark(q.given === r.penalty, `${q.actual} counts as ${q.actual.slice(0, 5)}: ` + (r.diff === 0 ? "on time." : `${Math.abs(r.diff)} min ${r.status.toLowerCase()}${r.diff < 0 ? " × 2" : ""} = ${r.penalty}.`));
+    };
+    input.onkeydown = e => { if (e.key === "Enter" && !q.done) check(); };
     button("Check", "btn-green", check);
   }
 }
@@ -1058,8 +1109,19 @@ function buildPrint() {
   for (let p = 0; p < pages; p++) {
     const chunk = legs.slice(p * PER, (p + 1) * PER), H = PER * ROW + 40, x = 300, base = H - 20;
     let g = ln(x, base, x, base - chunk.length * ROW, 5) + `<circle cx="${x}" cy="${base}" r="7"/>`;
-    chunk.forEach((l, i) => { run += miles(l); const y = base - (i + 0.6) * ROW; g += `<circle cx="${x}" cy="${y}" r="6"/>` + t(10, y + 5, p * PER + i + 1, "start", 20, 900) + t(372, y - 4, notes ? l.note : ""); });
-    html += `<section class="print-page"><h1>${esc(state.activeRouteName)}</h1><svg viewBox="0 0 620 ${H}" font-family="sans-serif" fill="#000">${g}</svg></section>`;
+    chunk.forEach((l, i) => {
+      run += miles(l); const y = base - (i + 0.6) * ROW;
+      [[l.passL, -1], [l.passR, 1]].forEach(([n, side]) => {
+        for (let k = 0; k < n; k++) { const ty = y + (k - (n - 1) / 2) * 11; g += ln(x, ty, x + side * 52, ty, 4); }
+      });
+      g += `<circle cx="${x}" cy="${y}" r="6"/>`;
+      g += t(10, y + 5, p * PER + i + 1, "start", 20, 900);
+      g += t(215, y - 4, `${run.toFixed(2)} mi`, "end", 17, 900) + t(215, y + 15, `+${distText(l)}`, "end", 13, 400);
+      g += t(372, y - 4, notes ? l.note : "") + t(372, y + 15, l.road, "start", 13, 400);
+    });
+    html += `<section class="print-page"><h1>${esc(state.activeRouteName)}</h1>
+      <p>Read from the bottom up. Ticks are roads you pass. Total ${total(legs).toFixed(2)} mi. Page ${p + 1} of ${pages}.</p>
+      <svg viewBox="0 0 620 ${H}" font-family="sans-serif" fill="#000">${g}</svg></section>`;
   }
   $("printArea").innerHTML = html;
 }
