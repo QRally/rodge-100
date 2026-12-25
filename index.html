@@ -198,11 +198,13 @@
     .canvas-wrap {
       position: relative;
       width: 100%;
-      height: 360px;
+      height: 420px;
       background: #050506;
       border: 1px solid var(--border);
       border-radius: 12px;
-      overflow: hidden;
+      overflow: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
     }
     body.night-red .canvas-wrap {
       background: #060000;
@@ -212,8 +214,6 @@
     }
     canvas#herringboneCanvas {
       display: block;
-      width: 100%;
-      height: 100%;
     }
 
     .canvas-hud {
@@ -445,23 +445,25 @@
       left: 0;
       right: 0;
       z-index: 50;
-      background: rgba(0, 0, 0, 0.96);
+      background: var(--bg);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
       gap: 4px;
     }
     body.night-red .bottom-nav {
-      background: rgba(5, 0, 0, 0.98);
+      background: var(--bg);
     }
     .nav-btn {
       min-height: 54px;
+      min-width: 0;
+      white-space: nowrap;
       border: 1px solid transparent;
       border-radius: 12px;
       background: transparent;
       color: var(--muted);
-      font-size: 0.68rem;
+      font-size: 0.64rem;
       font-weight: 800;
       display: flex;
       flex-direction: column;
@@ -483,7 +485,7 @@
     /* Toast Notification (No alert/confirm!) */
     #toast {
       position: fixed;
-      bottom: 80px;
+      bottom: 84px;
       left: 50%;
       transform: translateX(-50%) translateY(20px);
       background: var(--surface-2);
@@ -498,11 +500,28 @@
       transition: opacity 0.2s ease, transform 0.2s ease;
       z-index: 100;
       max-width: 90vw;
+      width: max-content;
       text-align: center;
+      display: flex;
+      gap: 10px;
+      align-items: center;
     }
     #toast.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
+    }
+    #toast.show.has-undo {
+      pointer-events: auto;
+    }
+    #toast button {
+      min-height: 40px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--yellow);
+      color: #000;
+      font-weight: 900;
+      cursor: pointer;
     }
 
     /* Status chips for scatter */
@@ -531,43 +550,78 @@
       color: var(--yellow);
       border-color: var(--yellow);
     }
-
-    #printArea{display:none}
-    @media print{
-      @page{size:A4;margin:12mm}
-      html,body,body.night-red{background:#fff!important;color:#000!important;height:auto;min-height:0;display:block;overflow:visible}
-      body>*:not(#printArea){display:none!important}
-      #printArea{display:block}
-      .print-page{break-after:page}
-      .print-page:last-child{break-after:auto}
-      .print-page h1{font-size:18pt;margin:0 0 4px}
-      .print-page p{font-size:9pt;margin:0 0 6px}
-      .print-page svg{display:block;width:100%;max-height:245mm}
+    body.night-red .status-chip.collected {
+      background: var(--red);
+      color: #000;
+      border: 2px solid var(--red);
     }
-    .nav-btn{white-space:nowrap;min-width:0;font-size:.64rem}
-    .bottom-nav,body.night-red .bottom-nav{background:var(--bg)}
-    .bottom-nav{grid-template-columns:repeat(5,1fr)}
-    /* v2 additions */
-    .canvas-wrap{height:420px;overflow:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-    .canvas-wrap canvas{display:block}
-    .brand-title{font-size:.85rem}
-    @media (max-width:420px){.badge-100{display:none}}
-    #toast{display:flex;gap:10px;align-items:center;width:max-content;bottom:84px}
-    #toast.show.has-undo{pointer-events:auto}
-    #toast button{min-height:40px;padding:4px 14px;border-radius:999px;border:0;background:var(--yellow);color:#000;font-weight:900}
-    .steps{display:flex;align-items:center;gap:6px}
-    .steps .btn{width:var(--tap);padding:0;font-size:1.2rem}
-    .steps output{flex:1;text-align:center;font:900 1.3rem var(--mono);color:var(--text)}
-    .hint{font-size:.76rem;color:var(--muted);margin:8px 0 0}
-    body.night-red .status-chip.collected{background:var(--red);color:#000;border:2px solid var(--red)}
-    body.night-red .status-chip.missed{background:transparent;color:var(--text);border:2px dashed var(--red)}
-    #scatterMap{display:block;width:100%;height:320px;border:1px solid var(--border);border-radius:12px}
+    body.night-red .status-chip.missed {
+      background: transparent;
+      color: var(--text);
+      border: 2px dashed var(--red);
+    }
+
+    .steps {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .steps .btn {
+      width: var(--tap);
+      padding: 0;
+      font-size: 1.2rem;
+    }
+    .steps output {
+      flex: 1;
+      text-align: center;
+      font: 900 1.3rem var(--mono);
+      color: var(--text);
+    }
+    .hint {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin: 8px 0 0;
+    }
+    .brand-title {
+      font-size: 0.85rem;
+    }
+    @media (max-width: 420px) {
+      .badge-100 { display: none; }
+    }
+    #scatterMap {
+      display: block;
+      width: 100%;
+      height: 320px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    #printArea { display: none; }
+    @media print {
+      @page { size: A4; margin: 12mm; }
+      html, body, body.night-red {
+        background: #fff !important;
+        color: #000 !important;
+        height: auto;
+        min-height: 0;
+        display: block;
+        overflow: visible;
+      }
+      body > *:not(#printArea) { display: none !important; }
+      #printArea { display: block; }
+      .print-page { break-after: page; }
+      .print-page:last-child { break-after: auto; }
+      .print-page h1 { font-size: 18pt; margin: 0 0 4px; }
+      .print-page p { font-size: 9pt; margin: 0 0 6px; }
+      .print-page svg { display: block; width: 100%; max-height: 245mm; }
+    }
   </style>
 </head>
 <body>
   <!-- TOP HEADER -->
   <header class="topbar">
     <div class="brand">
+      <div class="badge-100">100</div>
       <div>
         <div class="brand-title">Plot-and-Bash Mapper</div>
         <div class="brand-sub" id="activeRouteLabel">Tregaron–Abergwesyn Demo</div>
@@ -603,7 +657,9 @@
           <button type="button" class="btn btn-sm btn-red" id="clearLegsBtn">✕ Clear legs</button>
           <button type="button" class="btn btn-sm btn-yellow" id="printBtn">⎙ Print / PDF</button>
         </div>
-        <label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:.8rem"><input type="checkbox" id="printNotes" checked style="width:20px;height:20px"> Include notes on the printout</label>
+        <label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:.8rem">
+          <input type="checkbox" id="printNotes" checked style="width:20px;height:20px"> Include notes on the printout
+        </label>
         <p class="hint">The thick line is your route. Ticks are roads you <b>pass</b>, on your left or right as you travel.</p>
       </div>
 
@@ -618,7 +674,7 @@
           <div class="grid-3">
             <label class="field">
               Distance from previous
-              <input type="number" id="legDist" step="0.01" min="0" value="0.50" required />
+              <input type="number" id="legDist" step="any" min="0" value="0.50" required />
             </label>
             <label class="field">
               Unit
@@ -644,10 +700,18 @@
           </label>
           <div class="grid-2">
             <div class="field" style="font-size:.72rem;font-weight:700;color:var(--muted)">ROADS PASSED ON LEFT
-              <div class="steps"><button type="button" class="btn" data-step="L-1" aria-label="One fewer on left">−</button><output id="passL">0</output><button type="button" class="btn" data-step="L1" aria-label="One more on left">+</button></div>
+              <div class="steps">
+                <button type="button" class="btn" data-step="L-1" aria-label="One fewer on left">−</button>
+                <output id="passL">0</output>
+                <button type="button" class="btn" data-step="L1" aria-label="One more on left">+</button>
+              </div>
             </div>
             <div class="field" style="font-size:.72rem;font-weight:700;color:var(--muted)">ROADS PASSED ON RIGHT
-              <div class="steps"><button type="button" class="btn" data-step="R-1" aria-label="One fewer on right">−</button><output id="passR">0</output><button type="button" class="btn" data-step="R1" aria-label="One more on right">+</button></div>
+              <div class="steps">
+                <button type="button" class="btn" data-step="R-1" aria-label="One fewer on right">−</button>
+                <output id="passR">0</output>
+                <button type="button" class="btn" data-step="R1" aria-label="One more on right">+</button>
+              </div>
             </div>
           </div>
           <label class="field">
@@ -693,7 +757,7 @@
           <span class="mono" style="font-size:.75rem;color:var(--muted)" id="mapScale"></span>
         </div>
         <canvas id="scatterMap"></canvas>
-        <p class="hint">● collected &nbsp; ○ pending &nbsp; ✕ missed. Grid squares are 1 km or more. This is a position plot, with no roads.</p>
+        <p class="hint">● collected &nbsp; ○ pending &nbsp; ✕ missed. Grid squares are 1 km or more. Romer points plot at exact SW intersection; 4-fig squares plot at centre.</p>
       </div>
 
       <div class="card">
@@ -707,8 +771,8 @@
               <input type="text" id="scCode" placeholder="SC4" required maxlength="16" />
             </label>
             <label class="field">
-              OS Grid Ref (6-fig)
-              <input type="text" id="scGrid" placeholder="SN 678 591" required maxlength="16" />
+              Rally / OS Grid Ref
+              <input type="text" id="scGrid" placeholder="SN 678 591 or 146/678591" required maxlength="24" />
             </label>
             <label class="field">
               Points
@@ -716,8 +780,8 @@
             </label>
           </div>
           <label class="field">
-            Note / Clue
-            <input type="text" id="scNote" placeholder="e.g. Gate post by ford" maxlength="48" />
+            Note / Clue (optional approach/departure)
+            <input type="text" id="scNote" placeholder="e.g. Gate post by ford (app N, dep E)" maxlength="48" />
           </label>
           <button type="submit" class="btn btn-yellow">+ Add Scatter Control</button>
         </form>
@@ -816,9 +880,16 @@
         </p>
       </div>
     </section>
+
+    <!-- =========================================================
+         TAB 5: PRACTISE DRILLS
+    ========================================================= -->
     <section class="tab-panel" id="tab-practise">
       <div class="card">
-        <div class="card-header"><h2 class="card-title">Practise</h2><span class="mono" id="pScore" style="font-size:.8rem">0 / 0</span></div>
+        <div class="card-header">
+          <h2 class="card-title">Practise</h2>
+          <span class="mono" id="pScore" style="font-size:.8rem">0 / 0</span>
+        </div>
         <div class="grid-3" style="grid-template-columns:repeat(3,1fr)">
           <button type="button" class="btn btn-sm" data-drill="junction">Junctions</button>
           <button type="button" class="btn btn-sm" data-drill="grid">Grid refs</button>
@@ -892,7 +963,6 @@ function cleanLeg(l) {
     label: str(l.label, 48), check: !!l.check
   };
   if (l.passL === undefined && l.passR === undefined) {
-    // Old format stored only the turn. Infer the passed road and ask the user to check it.
     const t = str(l.turn, 32, "Straight");
     out.passL = t.includes("Right") ? 1 : 0;
     out.passR = t.includes("Left") ? 1 : 0;
@@ -906,8 +976,12 @@ function cleanLeg(l) {
 function cleanScatter(s) {
   const g = isObj(s.gps) && Number.isFinite(s.gps.lat) && Number.isFinite(s.gps.lon)
     ? { lat: num(s.gps.lat, -90, 90), lon: num(s.gps.lon, -180, 180), accYd: Math.round(num(s.gps.accYd, 0, 1e7)) } : null;
-  return { id: safeId(s.id, "s"), code: str(s.code, 16, "?"), grid: str(s.grid, 16), pts: Math.round(num(s.pts, 0, 500)),
-    status: ["Collected", "Missed"].includes(s.status) ? s.status : "Pending", note: str(s.note, 48), gps: g };
+  return {
+    id: safeId(s.id, "s"), code: str(s.code, 16, "?"), grid: str(s.grid, 24),
+    pts: Math.round(num(s.pts, 0, 500)),
+    status: ["Collected", "Missed"].includes(s.status) ? s.status : "Pending",
+    note: str(s.note, 48), gps: g
+  };
 }
 /* Scheduled timing: both times drop to the whole minute; differences wrap at midnight. */
 function score(due, actual) {
@@ -942,8 +1016,8 @@ function demoRoute() {
     ],
     scatter: [
       { code: "SC1", grid: "SN 681 594", pts: 10, status: "Collected", note: "Noticeboard" },
-      { code: "SC2", grid: "SN 725 568", pts: 15, status: "Pending", note: "Cattle grid post" },
-      { code: "SC3", grid: "SN 789 523", pts: 20, status: "Missed", note: "White gate stub" }
+      { code: "SC2", grid: "146/725568", pts: 15, status: "Pending", note: "Cattle grid post (sheet 146)" },
+      { code: "SC3", grid: "SN 789½ 523¼", pts: 20, status: "Missed", note: "White gate stub" }
     ],
     timeCards: [
       { control: "TC1 Out", due: "20:00:00", actual: "20:00:00" },
@@ -962,7 +1036,6 @@ function loadState() {
       const p = JSON.parse(raw), routes = {};
       Object.keys(p.routes || {}).forEach(k => { const n = cleanName(k); if (n) routes[n] = cleanRoute(p.routes[k], n); });
       if (Object.keys(routes).length) {
-        // keep a one-off copy of pre-upgrade data
         if (p.v !== 2) localStorage.setItem(KEY + "_backup", raw);
         return { v: 2, activeRouteName: str(p.activeRouteName, 40), nightRed: !!p.nightRed, view: ["up", "across", "loop"].includes(p.view) ? p.view : "up", routes };
       }
@@ -1030,10 +1103,7 @@ const miles = l => l.unit === "yd" ? l.dist / 1760 : l.dist;
 const total = legs => legs.reduce((a, l) => a + miles(l), 0);
 const distText = l => l.unit === "yd" ? `${l.dist}yd` : `${l.dist.toFixed(2)}mi`;
 
-/* ---------- herringbone ----------
-   "up": travel is up the screen, so driver's left = screen left.
-   "across": travel is left to right, so driver's left = screen top.
-   Neither view mirrors, so ticks always stay on the correct side. */
+/* ---------- herringbone ---------- */
 function ticks(c, leg, x, y, dir, leftVec, len) {
   const st = roadStyle(leg.road);
   [[leg.passL, 1], [leg.passR, -1]].forEach(([n, side]) => {
@@ -1056,7 +1126,6 @@ function drawHerringbone() {
   const keep = [wrap.scrollLeft, wrap.scrollTop];
   shown = { key, n: legs.length };
   if (!legs.length) { text(fit(canvas, W, H), "No legs yet. Add one below.", W / 2, H / 2, muted, "center"); return; }
-  // spacing grows with distance, within limits so labels never collide
   const gaps = legs.map(l => Math.min(150, 62 + miles(l) * 30));
   const pos = []; gaps.reduce((a, g, i) => (pos[i] = a + g), 0);
   const end = pos[pos.length - 1];
@@ -1087,7 +1156,6 @@ function drawHerringbone() {
     });
     wrap.scrollLeft = where === "start" ? 0 : where === "end" ? w : keep[0];
   } else {
-    // clockwise loop, so driver's left = outwards
     const c = fit(canvas, W, H), cx = W / 2, cy = H / 2, r = Math.min(W, H) / 2 - 56;
     c.beginPath(); c.arc(cx, cy, r, 0, 7); c.strokeStyle = spine; c.lineWidth = 4; c.stroke();
     c.beginPath(); c.arc(cx, cy - r, 8, 0, 7); c.fillStyle = css("--green"); c.fill();
@@ -1120,16 +1188,94 @@ function renderLegs() {
   drawHerringbone();
 }
 
-/* ---------- OS grid ---------- */
-function parseGrid(ref) {
-  const m = /^([HNOST])([A-HJ-Z])(\d*)$/.exec(String(ref).toUpperCase().replace(/\s+/g, ""));
-  if (!m || m[3].length % 2 || m[3].length < 4 || m[3].length > 10) return null;
-  const idx = ch => { const n = ch.charCodeAt(0) - 65; return n > 7 ? n - 1 : n; };
-  const a = idx(m[1]), b = idx(m[2]), half = m[3].length / 2, size = Math.pow(10, 5 - half);
-  const e100 = ((a + 3) % 5) * 5 + (b % 5), n100 = 19 - Math.floor(a / 5) * 5 - Math.floor(b / 5);
-  // centre of the referenced square
-  return { e: e100 * 1e5 + Number(m[3].slice(0, half)) * size + size / 2, n: n100 * 1e5 + Number(m[3].slice(half)) * size + size / 2 };
+/* ---------- OS & Rally Grid Parsing ----------
+   Supports:
+   1. Standard 2-letter OS prefixes: SN 681 594, SN681594, SN68159432
+   2. Sheet-prefixed rally refs: 146/681594, 146 681 594
+   3. Rally fractions & decimals: ½ (0.5), ¼ (0.25), ¾ (0.75), 681.5 594.75
+   4. Optional approach/departure trailing letters (stripped for coordinate lookup)
+   Romer convention: 6+ figure refs plot at exact SW intersection (offset = 0);
+   4-figure (1 km) squares plot at their centre (offset = size / 2). */
+const SHEET_100K = {
+  "145": "SM", "146": "SN", "147": "SO", "160": "SR", "161": "SS", "162": "ST",
+  "127": "SH", "128": "SJ", "134": "SH", "135": "SJ",
+  "101": "HP", "102": "HT", "103": "HU", "104": "HW", "105": "HX", "106": "HY", "107": "HZ",
+  "170": "SX", "171": "SY", "172": "SZ", "173": "TV", "174": "SV", "175": "SW"
+};
+
+function parseCoordPart(raw) {
+  const s = raw.replace(/½/g, ".5").replace(/¼/g, ".25").replace(/¾/g, ".75").replace(/,/g, ".");
+  if (!/^\d+(\.\d+)?$/.test(s)) return null;
+  const val = Number(s);
+  if (!Number.isFinite(val)) return null;
+  const intPart = s.split(".")[0];
+  return { val, digits: intPart.length };
 }
+
+function parseGrid(ref) {
+  if (typeof ref !== "string") return null;
+  let cleaned = ref.toUpperCase().trim();
+  // Strip optional trailing approach/departure tokens like "(APP N, DEP E)" or trailing compass letters if separated
+  cleaned = cleaned.replace(/\s*\([^)]*\)\s*$/, "").trim();
+
+  // Case A: Sheet-prefixed rally reference, e.g. "146/681594" or "146 681 594"
+  const sheetMatch = /^(\d{2,3})\s*[\/:\- ]\s*(.+)$/.exec(cleaned);
+  let prefix2 = null;
+  let coordsStr = cleaned;
+
+  if (sheetMatch) {
+    const sheet = sheetMatch[1];
+    prefix2 = SHEET_100K[sheet] || null;
+    if (!prefix2) return null;
+    coordsStr = sheetMatch[2].trim();
+  } else {
+    // Case B: Standard 2-letter OS prefix, e.g. "SN 681 594" or "SN681594"
+    const osMatch = /^([HNOST])([A-HJ-Z])\s*(.+)$/.exec(cleaned);
+    if (!osMatch) return null;
+    prefix2 = osMatch[1] + osMatch[2];
+    coordsStr = osMatch[3].trim();
+  }
+
+  // Strip optional trailing single compass letter if attached after a space (e.g. "681594 N")
+  coordsStr = coordsStr.replace(/\s+[NESW]$/, "").trim();
+
+  // Split into Easting and Northing
+  let ePart, nPart;
+  const splitParts = coordsStr.split(/[\s,]+/).filter(Boolean);
+  if (splitParts.length === 2) {
+    [ePart, nPart] = splitParts;
+  } else if (splitParts.length === 1) {
+    const compact = splitParts[0];
+    // Reject if fractions/decimals are mixed into an unsplit string ambiguously
+    if (/[.½¼¾]/.test(compact) || compact.length < 4 || compact.length > 10 || compact.length % 2 !== 0) return null;
+    const half = compact.length / 2;
+    ePart = compact.slice(0, half);
+    nPart = compact.slice(half);
+  } else {
+    return null;
+  }
+
+  const ep = parseCoordPart(ePart), np = parseCoordPart(nPart);
+  if (!ep || !np || ep.digits !== np.digits) return null;
+  const half = ep.digits;
+  if (half < 2 || half > 5) return null;
+
+  const size = Math.pow(10, 5 - half);
+  const idx = ch => { const n = ch.charCodeAt(0) - 65; return n > 7 ? n - 1 : n; };
+  const a = idx(prefix2[0]), b = idx(prefix2[1]);
+  const e100 = ((a + 3) % 5) * 5 + (b % 5);
+  const n100 = 19 - Math.floor(a / 5) * 5 - Math.floor(b / 5);
+
+  // Rally romer convention: 4-figure (1 km) squares use centre; 6+ figure refs use exact SW intersection
+  const offset = half === 2 ? size / 2 : 0;
+  return {
+    e: e100 * 1e5 + ep.val * size + offset,
+    n: n100 * 1e5 + np.val * size + offset,
+    precisionDigits: half * 2,
+    sheet: sheetMatch ? sheetMatch[1] : null
+  };
+}
+
 /* WGS84 (phone GPS) to OSGB36 easting/northing; good to a few metres */
 function toOSGB(lat, lon) {
   const rad = Math.PI / 180;
@@ -1290,7 +1436,6 @@ $("legForm").addEventListener("submit", e => {
   else change("Leg added", () => route().legs.push(leg));
   stopEdit();
 });
-$("legDist").step = "any";
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => { state.view = b.dataset.view; save(); applyView(); drawHerringbone(); }));
 function applyView() { document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("btn-active", b.dataset.view === state.view)); }
 $("undoLegBtn").addEventListener("click", undo);
@@ -1301,7 +1446,7 @@ $("scatterForm").addEventListener("submit", e => {
   e.preventDefault();
   const code = $("scCode").value.trim().toUpperCase(), grid = $("scGrid").value.trim().toUpperCase();
   if (!code) return toast("Enter a code");
-  if (!parseGrid(grid)) return toast("Grid ref needs 2 letters and 4, 6, 8 or 10 digits");
+  if (!parseGrid(grid)) return toast("Grid ref needs OS letters or sheet prefix (e.g. SN 681 594 or 146/681594)");
   change("Control added", () => route().scatter.push(cleanScatter({ code, grid, pts: $("scPts").value, note: $("scNote").value.trim() })));
   $("scCode").value = $("scGrid").value = $("scNote").value = "";
 });
@@ -1401,7 +1546,6 @@ function newQuestion() {
     const e0 = 60 + rnd(30), n0 = 40 + rnd(40);
     q = { e0, n0, x: rnd(20), y: rnd(20), pick: null };
   } else {
-    // weighted towards the traps: seconds past the minute, early arrivals, midnight
     const due = Math.random() < 0.25 ? (Math.random() < 0.5 ? 1439 : 1) : 1200 + rnd(230);
     const offset = [0, 0, 1, 2, 3, 5, -1, -2, -3][rnd(9)];
     const act = (due + offset + 1440) % 1440;
@@ -1435,7 +1579,6 @@ function renderPractice() {
     if (width > 0) {
       const c = fit(canvas, width, 170), x = width / 2;
       line(c, x, 160, x, 10, css("--yellow"), 5);
-      // once answered, show the correct ticks
       const l = q.read || q.done ? L : q.l, r = q.read || q.done ? R : q.r;
       ticks(c, { road: "Yellow", passL: l, passR: r }, x, 85, [0, -1], [-1, 0], 48);
       text(c, "↑ travel", x + 14, 150, css("--muted"));
@@ -1453,7 +1596,7 @@ function renderPractice() {
     }
   } else if (drill === "grid") {
     const ref = `${q.e0 + Math.floor(q.x / 10)}${q.x % 10} ${q.n0 + Math.floor(q.y / 10)}${q.y % 10}`;
-    $("pQuestion").textContent = `Tap the 100 m square for grid reference ${ref}, then press Check.`;
+    $("pQuestion").textContent = `Rally romer drill: tap the intersection / SW corner for grid reference ${ref}, then press Check.`;
     const size = Math.min(width, 340), m = 24, cell = (size - m - 10) / 20;
     if (size > 0) {
       const c = fit(canvas, size, size), X = i => m + i * cell, Y = j => size - m - j * cell;
@@ -1466,19 +1609,25 @@ function renderPractice() {
         text(c, q.e0 + k, X(k * 10), size - 10, css("--text"), "center");
         text(c, q.n0 + k, 2, Y(k * 10), css("--text"));
       }
-      const fill = (p, col) => { c.fillStyle = col; c.fillRect(X(p.x) + 1, Y(p.y + 1) + 1, cell - 2, cell - 2); };
-      if (q.pick) fill(q.pick, css("--blue"));
-      if (q.done) fill(q, css("--green"));
+      const crosshair = (p, col) => {
+        const cx = X(p.x), cy = Y(p.y);
+        c.strokeStyle = col; c.lineWidth = 2.5;
+        line(c, cx - 9, cy, cx + 9, cy, col, 2.5);
+        line(c, cx, cy - 9, cx, cy + 9, col, 2.5);
+        c.beginPath(); c.arc(cx, cy, 4.5, 0, 7); c.stroke();
+      };
+      if (q.pick) crosshair(q.pick, css("--blue"));
+      if (q.done) crosshair(q, css("--green"));
       canvas.onclick = e => {
         if (drill !== "grid" || q.done) return;
         const box2 = canvas.getBoundingClientRect();
-        const x = Math.floor((e.clientX - box2.left - m) / cell), y = Math.floor((size - m - (e.clientY - box2.top)) / cell);
-        if (x >= 0 && x < 20 && y >= 0 && y < 20) { q.pick = { x, y }; renderPractice(); }
+        const x = Math.round((e.clientX - box2.left - m) / cell), y = Math.round((size - m - (e.clientY - box2.top)) / cell);
+        if (x >= 0 && x <= 20 && y >= 0 && y <= 20) { q.pick = { x, y }; renderPractice(); }
       };
     }
     button("Check", "btn-green", () => {
-      if (!q.pick) { $("pFeedback").textContent = "Tap a square first."; return; }
-      mark(q.pick.x === q.x && q.pick.y === q.y, "Along first, then up. The answer is shaded green.");
+      if (!q.pick) { $("pFeedback").textContent = "Tap an intersection first."; return; }
+      mark(q.pick.x === q.x && q.pick.y === q.y, "Eastings along first, then northings up. Exact intersection marked green.");
     });
   } else {
     $("pQuestion").textContent = `Due ${q.due}. You hand in your time card at ${q.actual}. How many minutes of penalty?`;
