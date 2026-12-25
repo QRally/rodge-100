@@ -685,10 +685,14 @@
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">Plot (north up)</h2>
+          <span class="mono" style="font-size:.75rem;color:var(--muted)" id="gpsWatchStatus">GPS watch: idle</span>
+        </div>
+        <div class="card-header" style="margin-top:-4px; margin-bottom:8px;">
           <span class="mono" style="font-size:.75rem;color:var(--muted)" id="mapScale"></span>
+          <button type="button" class="btn btn-sm" id="gpsWatchBtn">◉ Live GPS: Off</button>
         </div>
         <canvas id="scatterMap"></canvas>
-        <p class="hint">● collected (locked badge) &nbsp; ○ pending &nbsp; ✕ missed. GPS within 40 yd auto-collects. Romer points plot at exact SW intersection; 4-fig squares plot at centre.</p>
+        <p class="hint">● collected (locked badge) &nbsp; ○ pending &nbsp; ✕ missed. Live GPS auto-collects within 40 yd while this tab is open. Romer points plot at exact SW intersection; 4-fig squares plot at centre.</p>
       </div>
       <div class="card">
         <div class="card-header"><h2 class="card-title">Add Scatter Control</h2></div>
@@ -1212,6 +1216,92 @@ function renderRoutes() {
 }
 function renderAll() { route(); renderRoutes(); renderLegs(); renderScatter(); renderTimeCards(); }
 
+/* ---------- Live GPS Watch (Scatter tab only) ---------- */
+let watchId = null;
+let watchEnabled = false;
+function isScatterActive() {
+  return $("tab-scatter").classList.contains("active") && document.visibilityState === "visible";
+}
+function showWatchState(msg) {
+  const btn = $("gpsWatchBtn"), lbl = $("gpsWatchStatus");
+  if (!btn || !lbl) return;
+  btn.textContent = watchId !== null ? "◉ Live GPS: On" : (watchEnabled ? "◉ Live GPS: Paused" : "◉ Live GPS: Off");
+  btn.classList.toggle("active-green", watchId !== null);
+  lbl.textContent = msg || (watchId !== null ? "GPS watch: active (40 yd)" : watchEnabled ? "GPS watch: paused" : "GPS watch: idle");
+}
+function applyPositionToScatter(pos, opts) {
+  const r = route();
+  const accYd = Math.round(pos.coords.accuracy * 1.09361);
+  const gps = { lat: pos.coords.latitude, lon: pos.coords.longitude, accYd };
+  const h = toOSGB(gps.lat, gps.lon);
+  let autoCollectedCodes = [];
+  let changed = false;
+  let targetDist = null;
+
+  r.scatter.forEach(s => {
+    if (opts && opts.targetId && s.id !== opts.targetId) return;
+    s.gps = gps;
+    changed = true;
+    const g = parseGrid(s.grid);
+    if (!g) return;
+    const distYd = Math.round(Math.hypot(h.e - g.e, h.n - g.n) * 1.09361);
+    if (opts && opts.targetId === s.id) targetDist = distYd;
+    if (distYd <= AUTO_COLLECT_YD && s.status === "Pending") {
+      s.status = "Collected";
+      autoCollectedCodes.push(`${s.code} (${distYd} yd)`);
+    }
+  });
+
+  if (changed) {
+    save();
+    renderScatter();
+  }
+  showWatchState(`GPS watch: ±${accYd} yd`);
+  if (autoCollectedCodes.length) {
+    toast(`Auto-collected: ${autoCollectedCodes.join(", ")}`);
+  } else if (opts && opts.notifyManual) {
+    if (targetDist !== null) toast(`GPS stamped (${targetDist} yd, ±${accYd} yd)`);
+    else toast(`GPS stamped (±${accYd} yd)`);
+  }
+}
+function startWatch() {
+  if (watchId !== null) return;
+  if (!navigator.geolocation) {
+    watchEnabled = false;
+    showWatchState("GPS watch: unsupported");
+    toast("Geolocation not supported");
+    return;
+  }
+  showWatchState("GPS watch: acquiring…");
+  watchId = navigator.geolocation.watchPosition(
+    pos => applyPositionToScatter(pos, { notifyManual: false }),
+    err => showWatchState("GPS watch: " + err.message),
+    { enableHighAccuracy: true, maximumAge: 2000, timeout: 12000 }
+  );
+  showWatchState("GPS watch: active (40 yd)");
+}
+function stopWatch(keepEnabled) {
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+  if (!keepEnabled) watchEnabled = false;
+  showWatchState();
+}
+function syncWatchWithTab() {
+  if (watchEnabled && isScatterActive()) startWatch();
+  else stopWatch(true);
+}
+$("gpsWatchBtn").addEventListener("click", () => {
+  if (watchEnabled) {
+    stopWatch(false);
+    toast("Live GPS watch off");
+  } else {
+    watchEnabled = true;
+    syncWatchWithTab();
+  }
+});
+
 document.querySelector("main").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset, r = route();
@@ -1229,26 +1319,11 @@ document.querySelector("main").addEventListener("click", e => {
   } else if (d.gps) {
     if (!navigator.geolocation) return toast("Geolocation not supported");
     toast("Acquiring GPS fix…");
-    navigator.geolocation.getCurrentPosition(pos => {
-      const s = r.scatter.find(x => x.id === d.gps); if (!s) return;
-      const accYd = Math.round(pos.coords.accuracy * 1.09361);
-      s.gps = { lat: pos.coords.latitude, lon: pos.coords.longitude, accYd };
-      const g = parseGrid(s.grid);
-      let autoCollected = false;
-      let distYd = null;
-      if (g) {
-        const h = toOSGB(s.gps.lat, s.gps.lon);
-        distYd = Math.round(Math.hypot(h.e - g.e, h.n - g.n) * 1.09361);
-        if (distYd <= AUTO_COLLECT_YD && s.status === "Pending") {
-          s.status = "Collected";
-          autoCollected = true;
-        }
-      }
-      save(); renderScatter();
-      if (autoCollected) toast(`${s.code} auto-collected (${distYd} yd, ±${accYd} yd)`);
-      else if (distYd !== null) toast(`GPS stamped (${distYd} yd, ±${accYd} yd)`);
-      else toast(`GPS stamped (±${accYd} yd)`);
-    }, err => toast("GPS error: " + err.message), { enableHighAccuracy: true, timeout: 10000 });
+    navigator.geolocation.getCurrentPosition(
+      pos => applyPositionToScatter(pos, { targetId: d.gps, notifyManual: true }),
+      err => toast("GPS error: " + err.message),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   }
 });
 
@@ -1363,10 +1438,14 @@ $("wakeLockBtn").addEventListener("click", async () => {
   if (!("wakeLock" in navigator)) return toast("Wake lock not supported on this browser");
   if (lock) { wantAwake = false; await lock.release(); } else { wantAwake = true; await getLock(); }
 });
-document.addEventListener("visibilitychange", () => { if (wantAwake && !lock && document.visibilityState === "visible") getLock(); });
+document.addEventListener("visibilitychange", () => {
+  if (wantAwake && !lock && document.visibilityState === "visible") getLock();
+  syncWatchWithTab();
+});
 document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll(".nav-btn").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === b.dataset.tab));
+  syncWatchWithTab();
   drawHerringbone(); drawMap(); renderPractice(); window.scrollTo(0, 0);
 }));
 window.addEventListener("resize", () => {
@@ -1623,7 +1702,7 @@ $("printBtn").addEventListener("click", () => {
 window.addEventListener("beforeprint", buildPrint);
 
 window.__test = { parseGrid, toOSGB, score, quiz: () => ({ drill, q }) };
-applyNight(); applyView(); save(); renderAll(); calc(); newQuestion();
+applyNight(); applyView(); save(); renderAll(); showWatchState(); calc(); newQuestion();
 if (loadProblem) toast(loadProblem);
 })();
   </script>
