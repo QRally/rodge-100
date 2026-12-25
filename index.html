@@ -46,6 +46,7 @@
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       background: var(--bg); color: var(--text); font-family: var(--font); overflow-x: hidden;
+      scroll-padding-top: 72px;
     }
     body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 
@@ -113,6 +114,12 @@
     .btn-green { background: var(--green); color: #000000; border-color: var(--green); }
     .btn-red { background: transparent; color: var(--red); border-color: var(--red); }
     .btn-active { border-color: var(--yellow); color: var(--yellow); background: rgba(255, 212, 0, 0.12); }
+
+    .btn.choice-picked { border-color: var(--yellow); box-shadow: 0 0 0 2px rgba(255, 212, 0, 0.28); }
+    .btn.choice-right { background: var(--green); color: #000; border-color: var(--green); opacity: 1; }
+    .btn.choice-wrong { background: var(--red); color: #000; border-color: var(--red); opacity: 1; }
+    body.night-red .btn.choice-right { background: var(--red); color: #000; border-color: var(--red); }
+    body.night-red .btn.choice-wrong { background: transparent; color: var(--red); border-color: var(--red); border-style: dashed; }
 
     .list { display: flex; flex-direction: column; gap: 8px; }
     .list-item {
@@ -980,7 +987,7 @@ document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", (
 }));
 window.addEventListener("resize", () => { drawHerringbone(); drawMap(); if (drill === "junction" || drill === "grid") renderPractice(); });
 
-/* ---------- practice drills with full Romer L-scale & steppers ---------- */
+/* ---------- practice drills with 0-10 Romer gauge & illuminated choices ---------- */
 const PATTERNS = [
   [0, 1, "T-junction turn left, or pass a side road on your right"],
   [1, 0, "T-junction turn right, or pass a side road on your left"],
@@ -990,12 +997,13 @@ const PATTERNS = [
 ];
 const rnd = n => Math.floor(Math.random() * n);
 const pad = (n, w = 2) => String(n).padStart(w, "0");
+const fmtAxis = (base, t) => t === 10 ? `${base + 1}0` : `${base}${t}`;
 let drill = "junction", q = null, draggingRomer = false;
 const marks = { junction: [0, 0], grid: [0, 0], time: [0, 0] };
 
 function newQuestion() {
-  if (drill === "junction") { let i; do { i = rnd(PATTERNS.length); } while (q && q.i === i); q = { i, read: Math.random() < 0.5, l: 0, r: 0 }; }
-  else if (drill === "grid") { const e0 = 60 + rnd(30), n0 = 40 + rnd(40); q = { e0, n0, eT: rnd(10), nT: rnd(10), pickE: 5, pickN: 5, touched: false }; }
+  if (drill === "junction") { let i; do { i = rnd(PATTERNS.length); } while (q && q.i === i); q = { i, read: Math.random() < 0.5, l: 0, r: 0, picked: null }; }
+  else if (drill === "grid") { const e0 = 60 + rnd(30), n0 = 40 + rnd(40); q = { e0, n0, eT: rnd(11), nT: rnd(11), pickE: 5, pickN: 5, touched: false }; }
   else { const due = Math.random() < 0.25 ? (Math.random() < 0.5 ? 1439 : 1) : 1200 + rnd(230); const offset = [0, 0, 1, 2, 3, 5, -1, -2, -3][rnd(9)]; const act = (due + offset + 1440) % 1440; const hm = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60); q = { due: hm(due), actual: hm(act) + ":" + pad(rnd(60)) }; }
   q.done = false; $("pFeedback").textContent = ""; renderPractice();
 }
@@ -1013,17 +1021,35 @@ function renderPractice() {
     $("pQuestion").textContent = q.read ? "You are travelling up the page. What does this herringbone junction tell you?" : `${desc}. Which ticks do you draw?`;
     if (width > 0) { const c = fit(canvas, width, 170), x = width / 2; line(c, x, 160, x, 10, css("--yellow"), 5); ticks(c, { road: "Yellow", passL: q.read || q.done ? L : q.l, passR: q.read || q.done ? R : q.r }, x, 85, [0, -1], [-1, 0], 48); text(c, "↑ travel", x + 14, 150, css("--muted")); }
     const why = `${L} road(s) passed on the left, ${R} on the right: ${desc.toLowerCase()}.`;
-    if (q.read) PATTERNS.forEach((p, i) => button(p[2], "", () => mark(i === q.i, why)));
-    else { const row = document.createElement("div"); row.className = "grid-2"; box.appendChild(row); ["l", "r"].forEach(side => { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.disabled = q.done; b.textContent = `${side === "l" ? "Left" : "Right"} ticks: ${q[side]}`; b.onclick = () => { q[side] = (q[side] + 1) % 3; renderPractice(); }; row.appendChild(b); }); button("Check", "btn-green", () => mark(q.l === L && q.r === R, why)); }
+    if (q.read) {
+      PATTERNS.forEach((p, i) => {
+        const b = button(p[2], "", () => { q.picked = i; mark(i === q.i, why); });
+        if (q.done) {
+          if (i === q.i) b.classList.add("choice-right");
+          if (i === q.picked && i !== q.i) b.classList.add("choice-wrong");
+          if (i === q.picked) b.classList.add("choice-picked");
+        }
+      });
+    } else {
+      const row = document.createElement("div"); row.className = "grid-2"; box.appendChild(row);
+      ["l", "r"].forEach(side => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.disabled = q.done;
+        b.textContent = `${side === "l" ? "Left" : "Right"} ticks: ${q[side]}`;
+        b.onclick = () => { q[side] = (q[side] + 1) % 3; renderPractice(); };
+        row.appendChild(b);
+      });
+      const checkBtn = button("Check", "btn-green", () => { q.picked = "check"; mark(q.l === L && q.r === R, why); });
+      if (q.done) checkBtn.classList.add(q.l === L && q.r === R ? "choice-right" : "choice-wrong");
+    }
   } else if (drill === "grid") {
-    const targetRef = `${q.e0}${q.eT} ${q.n0}${q.nT}`;
+    const targetRef = `${fmtAxis(q.e0, q.eT)} ${fmtAxis(q.n0, q.nT)}`;
     $("pQuestion").textContent = `Drag, tap, or nudge the romer pinhole to plot ${targetRef} from SW corner (${q.e0}, ${q.n0}), then press Check.`;
     $("pRomerAnchor").textContent = `Anchor: (${q.e0}, ${q.n0})`;
-    const size = Math.min(width, 360), padL = 34, padT = 16, padR = 14, sq = size - padL - padR, cell = sq / 10;
+    const size = Math.min(width, 360), padL = 36, padT = 18, padR = 16, sq = size - padL - padR, cell = sq / 10;
     const c = size > 0 ? fit(canvas, size, size) : null, X = t => padL + t * cell, Y = t => padT + sq - t * cell;
     const drawRomer = () => {
       if (!c) return;
-      $("pRomerPin").textContent = `Romer pinhole: ${q.e0}${q.pickE} ${q.n0}${q.pickN}`;
+      $("pRomerPin").textContent = `Romer pinhole: ${fmtAxis(q.e0, q.pickE)} ${fmtAxis(q.n0, q.pickN)}`;
       c.clearRect(0, 0, size, size); c.fillStyle = css("--surface-2"); c.fillRect(padL, padT, sq, sq);
       for (let i = 0; i <= 10; i++) { const major = i === 0 || i === 10, col = css(major ? "--text" : "--border"); line(c, X(i), Y(0), X(i), Y(10), col, major ? 2 : 1); line(c, X(0), Y(i), X(10), Y(i), col, major ? 2 : 1); }
       text(c, String(q.e0), X(0), padT + sq + 16, css("--yellow"), "center", 12); text(c, String(q.e0 + 1), X(10), padT + sq + 16, css("--muted"), "center", 12);
@@ -1042,14 +1068,14 @@ function renderPractice() {
     const updatePickFromClient = (clientX, clientY) => {
       if (drill !== "grid" || q.done) return;
       const rect = canvas.getBoundingClientRect();
-      const eT = Math.min(9, Math.max(0, Math.round((clientX - rect.left - padL) / cell)));
-      const nT = Math.min(9, Math.max(0, Math.round((rect.top + padT + sq - clientY) / cell)));
+      const eT = Math.min(10, Math.max(0, Math.round((clientX - rect.left - padL) / cell)));
+      const nT = Math.min(10, Math.max(0, Math.round((rect.top + padT + sq - clientY) / cell)));
       if (eT !== q.pickE || nT !== q.pickN || !q.touched) {
         q.pickE = eT; q.pickN = nT; q.touched = true;
         drawRomer();
         const eOut = $("romerEOut"), nOut = $("romerNOut");
-        if (eOut) eOut.textContent = `${q.e0}${q.pickE}`;
-        if (nOut) nOut.textContent = `${q.n0}${q.pickN}`;
+        if (eOut) eOut.textContent = fmtAxis(q.e0, q.pickE);
+        if (nOut) nOut.textContent = fmtAxis(q.n0, q.pickN);
       }
     };
     canvas.onpointerdown = e => { draggingRomer = true; canvas.setPointerCapture(e.pointerId); updatePickFromClient(e.clientX, e.clientY); };
@@ -1069,16 +1095,17 @@ function renderPractice() {
       steps.append(minus, out, plus); wrap.appendChild(steps); return wrap;
     };
     nudgeRow.append(
-      mkStepper("EASTING", "romerEOut", () => `${q.e0}${q.pickE}`, d => q.pickE = Math.min(9, Math.max(0, q.pickE + d))),
-      mkStepper("NORTHING", "romerNOut", () => `${q.n0}${q.pickN}`, d => q.pickN = Math.min(9, Math.max(0, q.pickN + d)))
+      mkStepper("EASTING", "romerEOut", () => fmtAxis(q.e0, q.pickE), d => q.pickE = Math.min(10, Math.max(0, q.pickE + d))),
+      mkStepper("NORTHING", "romerNOut", () => fmtAxis(q.n0, q.pickN), d => q.pickN = Math.min(10, Math.max(0, q.pickN + d)))
     );
     box.appendChild(nudgeRow);
 
-    button("Check", "btn-green", () => {
+    const checkBtn = button("Check", "btn-green", () => {
       if (!q.touched) { $("pFeedback").textContent = "Move or nudge the romer pinhole first."; return; }
       const ok = q.pickE === q.eT && q.pickN === q.nT;
-      mark(ok, `Eastings along from ${q.e0} to ${q.e0}${q.eT}, northings up from ${q.n0} to ${q.n0}${q.nT}. Exact pinhole is ${targetRef}.`);
+      mark(ok, `Eastings along from ${q.e0} to ${fmtAxis(q.e0, q.eT)}, northings up from ${q.n0} to ${fmtAxis(q.n0, q.nT)}. Exact pinhole is ${targetRef}.`);
     });
+    if (q.done) checkBtn.classList.add(q.pickE === q.eT && q.pickN === q.nT ? "choice-right" : "choice-wrong");
   } else {
     $("pQuestion").textContent = `Due ${q.due}. You hand in your time card at ${q.actual}. How many minutes of penalty?`;
     const steps = document.createElement("div"); steps.className = "steps";
@@ -1095,7 +1122,8 @@ function renderPractice() {
       mark(q.given === r.penalty, `${q.actual} counts as ${q.actual.slice(0, 5)}: ` + (r.diff === 0 ? "on time." : `${Math.abs(r.diff)} min ${r.status.toLowerCase()}${r.diff < 0 ? " × 2" : ""} = ${r.penalty}.`));
     };
     input.onkeydown = e => { if (e.key === "Enter" && !q.done) check(); };
-    button("Check", "btn-green", check);
+    const checkBtn = button("Check", "btn-green", check);
+    if (q.done) checkBtn.classList.add(q.given === score(q.due, q.actual).penalty ? "choice-right" : "choice-wrong");
   }
 }
 document.querySelectorAll("[data-drill]").forEach(b => b.addEventListener("click", () => { drill = b.dataset.drill; newQuestion(); }));
