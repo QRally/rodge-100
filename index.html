@@ -534,7 +534,10 @@
     .steps .btn { width: var(--tap); padding: 0; font-size: 1.2rem; }
     .steps output { flex: 1; text-align: center; font: 900 1.3rem var(--mono); color: var(--text); }
     .hint { font-size: 0.76rem; color: var(--muted); margin: 8px 0 0; }
-    @media (max-width: 420px) { .badge-100 { display: none; } }
+    @media (max-width: 420px) {
+      .badge-100 { display: none; }
+      .pill-btn { padding: 6px 8px; font-size: 0.7rem; }
+    }
     #scatterMap { display: block; width: 100%; height: 320px; border: 1px solid var(--border); border-radius: 12px; }
 
     .romer-readout {
@@ -584,6 +587,7 @@
       </div>
     </div>
     <div class="top-actions">
+      <button type="button" class="pill-btn" id="gpsTopBtn" aria-label="Toggle Live GPS Watch">⌖ GPS</button>
       <button type="button" class="pill-btn" id="wakeLockBtn" aria-label="Toggle Screen Wake Lock">☀ Wake</button>
       <button type="button" class="pill-btn" id="nightRedBtn" aria-label="Toggle Night Red Mode">◐ Red</button>
     </div>
@@ -1216,18 +1220,27 @@ function renderRoutes() {
 }
 function renderAll() { route(); renderRoutes(); renderLegs(); renderScatter(); renderTimeCards(); }
 
-/* ---------- Live GPS Watch (Scatter tab only) ---------- */
+/* ---------- Live GPS Watch (Scatter tab only, synced with top bar) ---------- */
 let watchId = null;
 let watchEnabled = false;
 function isScatterActive() {
   return $("tab-scatter").classList.contains("active") && document.visibilityState === "visible";
 }
+function syncGpsTopBtn() {
+  const topBtn = $("gpsTopBtn");
+  if (!topBtn) return;
+  const active = watchId !== null;
+  topBtn.textContent = active ? "⌖ GPS On" : watchEnabled ? "⌖ GPS Wait" : "⌖ GPS";
+  topBtn.classList.toggle("active-green", active);
+}
 function showWatchState(msg) {
   const btn = $("gpsWatchBtn"), lbl = $("gpsWatchStatus");
-  if (!btn || !lbl) return;
-  btn.textContent = watchId !== null ? "◉ Live GPS: On" : (watchEnabled ? "◉ Live GPS: Paused" : "◉ Live GPS: Off");
-  btn.classList.toggle("active-green", watchId !== null);
-  lbl.textContent = msg || (watchId !== null ? "GPS watch: active (40 yd)" : watchEnabled ? "GPS watch: paused" : "GPS watch: idle");
+  if (btn && lbl) {
+    btn.textContent = watchId !== null ? "◉ Live GPS: On" : (watchEnabled ? "◉ Live GPS: Paused" : "◉ Live GPS: Off");
+    btn.classList.toggle("active-green", watchId !== null);
+    lbl.textContent = msg || (watchId !== null ? "GPS watch: active (40 yd)" : watchEnabled ? "GPS watch: paused" : "GPS watch: idle");
+  }
+  syncGpsTopBtn();
 }
 function applyPositionToScatter(pos, opts) {
   const r = route();
@@ -1292,15 +1305,18 @@ function syncWatchWithTab() {
   if (watchEnabled && isScatterActive()) startWatch();
   else stopWatch(true);
 }
-$("gpsWatchBtn").addEventListener("click", () => {
+function toggleLiveGps() {
   if (watchEnabled) {
     stopWatch(false);
     toast("Live GPS watch off");
   } else {
     watchEnabled = true;
     syncWatchWithTab();
+    if (!isScatterActive()) toast("Live GPS armed for Scatter tab");
   }
-});
+}
+$("gpsWatchBtn").addEventListener("click", toggleLiveGps);
+$("gpsTopBtn").addEventListener("click", toggleLiveGps);
 
 document.querySelector("main").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
